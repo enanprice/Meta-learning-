@@ -1,0 +1,1668 @@
+<title>Build, Ship, Get Paid</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: workshop manual. Fixed lesson index on the left, one reading column, a dark "screen" for each explainer video. */
+:root{
+  --bg:#F1F4F8; --surface:#FFFFFF; --ink:#14203A; --muted:#56637D; --line:#D6DDE8;
+  --accent:#B8521A; --accent-ink:#FFFFFF; --accent-soft:#F6E4D7;
+  --ok:#1E7349; --ok-soft:#DDF1E6; --bad:#B42318; --bad-soft:#FBE3E0;
+  --code-bg:#E9EDF4;
+  --stage:#0E182B; --stage-2:#16233C; --stage-ink:#E8EDF6; --stage-dim:#8C9AB5; --stage-accent:#F0A45C; --stage-ok:#5FD39A; --stage-bad:#FF8A7A;
+  --f-display:"Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --side-w: 300px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0C1220; --surface:#141C2E; --ink:#E5EAF3; --muted:#9AA6BE; --line:#263149;
+  --accent:#F0A45C; --accent-ink:#1A1007; --accent-soft:#3A2717;
+  --ok:#5FD39A; --ok-soft:#173527; --bad:#FF8A7A; --bad-soft:#3D1D1A; --code-bg:#1B253B;
+  --stage:#080E1B; --stage-2:#121C31; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0C1220; --surface:#141C2E; --ink:#E5EAF3; --muted:#9AA6BE; --line:#263149;
+  --accent:#F0A45C; --accent-ink:#1A1007; --accent-soft:#3A2717;
+  --ok:#5FD39A; --ok-soft:#173527; --bad:#FF8A7A; --bad-soft:#3D1D1A; --code-bg:#1B253B;
+  --stage:#080E1B; --stage-2:#121C31; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:72px}
+body{background:var(--bg); color:var(--ink); font-family:var(--f-body); font-size:16.5px; line-height:1.65}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:4px}
+button{font:inherit; color:inherit; cursor:pointer}
+
+/* top bar */
+body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:30; background:var(--surface)}
+.topbar{position:sticky; top:env(safe-area-inset-top,0px); z-index:20; background:var(--surface); border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:14px; height:56px;
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px))}
+.brand{font-family:var(--f-display); font-weight:800; font-size:19px; letter-spacing:-.01em; text-decoration:none; color:var(--ink); white-space:nowrap}
+.brand b{color:var(--accent)}
+.menu-btn{display:none; border:1px solid var(--line); background:var(--bg); border-radius:8px; padding:6px 12px; font-size:14px; font-weight:600}
+.top-progress{margin-left:auto; display:flex; align-items:center; gap:10px; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+.meter{width:120px; height:6px; background:var(--line); border-radius:99px; overflow:hidden}
+.meter i{display:block; height:100%; background:var(--accent); width:0; transition:width .4s}
+
+/* layout */
+.layout{display:grid; grid-template-columns:var(--side-w) minmax(0,1fr)}
+.side{position:sticky; top:calc(56px + env(safe-area-inset-top,0px)); height:calc(100vh - 56px - env(safe-area-inset-top,0px)); overflow-y:auto;
+  border-right:1px solid var(--line); background:var(--surface); padding:18px 14px 40px max(14px, env(safe-area-inset-left,0px))}
+.side h4{font-family:var(--f-display); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:18px 8px 6px; font-weight:700}
+.side h4:first-child{margin-top:4px}
+.side a{display:flex; gap:10px; align-items:flex-start; padding:7px 8px; border-radius:7px; text-decoration:none; color:var(--ink); font-size:14.5px; line-height:1.35}
+.side a:hover{background:var(--bg)}
+.side a.on{background:var(--accent-soft); color:var(--ink); font-weight:600}
+.side a .tick{flex:0 0 18px; height:18px; border-radius:50%; border:1.5px solid var(--line); margin-top:1px; display:grid; place-items:center; font-size:11px; color:transparent}
+.side a.done .tick{background:var(--ok); border-color:var(--ok); color:var(--surface)}
+.side .home-link{font-weight:600}
+.scrim{display:none}
+
+main{min-width:0; padding-block:36px 90px; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px))}
+.col{max-width:780px; margin:0 auto}
+
+/* type */
+h1,h2,h3{font-family:var(--f-display); letter-spacing:-.015em; text-wrap:balance; line-height:1.15}
+h1{font-size:clamp(30px, 4.6vw, 44px); margin:6px 0 10px; font-weight:800}
+h2{font-size:25px; margin:40px 0 10px; font-weight:700}
+h3{font-size:19px; margin:28px 0 6px; font-weight:700}
+p, li{max-width:68ch}
+.eyebrow{font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:600}
+.meta{color:var(--muted); font-size:14px; font-variant-numeric:tabular-nums}
+code{overflow-wrap:anywhere; font-family:var(--f-mono); font-size:.86em; background:var(--code-bg); padding:.1em .35em; border-radius:4px}
+pre{position:relative; background:var(--code-bg); border-radius:10px; padding:14px 16px; overflow-x:auto; font-size:14px; line-height:1.55; margin:14px 0}
+pre code{background:none; padding:0; font-size:inherit; overflow-wrap:normal}
+pre .copy{position:absolute; top:8px; right:8px; font-size:12px; font-weight:600; border:1px solid var(--line); background:var(--surface); border-radius:6px; padding:3px 9px; opacity:.85}
+pre .copy:hover{opacity:1}
+pre.prompt{background:var(--accent-soft); font-family:var(--f-body); white-space:pre-wrap; font-size:15px}
+pre.prompt::before{content:"PROMPT TO PASTE INTO CLAUDE CODE"; display:block; font-size:11px; letter-spacing:.1em; font-weight:700; color:var(--accent); margin-bottom:6px; font-family:var(--f-body)}
+pre.prompt code{font-family:var(--f-body)}
+.tbl{overflow-x:auto; margin:16px 0}
+table{border-collapse:collapse; width:100%; font-size:15px}
+th,td{text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+th{font-size:12.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+td{font-variant-numeric:tabular-nums}
+.note,.warn,.real{border-radius:10px; padding:14px 16px; margin:18px 0; font-size:15.5px}
+.note{background:var(--surface); border:1px solid var(--line)}
+.warn{background:var(--bad-soft)}
+.real{background:var(--ok-soft)}
+.note b:first-child,.warn b:first-child,.real b:first-child{display:block; font-size:12px; letter-spacing:.1em; text-transform:uppercase; margin-bottom:2px}
+.warn b:first-child{color:var(--bad)} .real b:first-child{color:var(--ok)}
+ol.steps{counter-reset:s; list-style:none; padding:0}
+ol.steps > li{counter-increment:s; position:relative; padding-left:44px; margin:16px 0}
+ol.steps > li::before{content:counter(s); position:absolute; left:0; top:0; width:30px; height:30px; border-radius:50%; background:var(--ink); color:var(--surface); display:grid; place-items:center; font-weight:700; font-size:14px; font-family:var(--f-display)}
+
+/* player */
+.player{margin:22px 0 28px; border-radius:14px; overflow:hidden; background:var(--stage); color:var(--stage-ink); box-shadow:0 10px 30px -18px rgba(10,20,40,.6)}
+.stage{--k:1; position:relative; aspect-ratio:16/9; max-width:100%; container-type:inline-size; overflow:hidden;
+  background:radial-gradient(120% 90% at 80% 0%, var(--stage-2), var(--stage) 60%)}
+.scene{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:5cqw 6cqw}
+.bigplay{position:absolute; inset:auto 0 0 0; margin:auto; top:0; width:max-content; height:max-content; border:0; background:var(--stage-accent); color:#1A1007;
+  padding:1.6cqw 3cqw; border-radius:999px; font-weight:700; font-size:max(14px,2.1cqw); display:flex; gap:.8cqw; align-items:center; box-shadow:0 6px 24px rgba(0,0,0,.4); z-index:3}
+.stage.started .bigplay{display:none}
+.stage:not(.started) .scene{filter:saturate(.7) brightness(.62)}
+.caption{min-height:3.4em; padding:12px 18px; font-size:15.5px; line-height:1.45; border-top:1px solid rgba(255,255,255,.07); color:var(--stage-ink)}
+.ctrls{display:flex; align-items:center; gap:8px; padding:8px 12px 12px; flex-wrap:wrap}
+.ctrls button{background:rgba(255,255,255,.08); border:0; color:var(--stage-ink); width:36px; height:36px; border-radius:8px; display:grid; place-items:center}
+.ctrls button:hover{background:rgba(255,255,255,.16)}
+.ctrls button[aria-pressed="false"]{opacity:.55}
+.ctrls svg{width:18px; height:18px; fill:currentColor}
+.segs{flex:1; display:flex; gap:4px; min-width:90px}
+.segs button{flex:1; height:6px; width:auto; padding:0; border-radius:99px; background:rgba(255,255,255,.16)}
+.segs button.past{background:var(--stage-dim)}
+.segs button.cur{background:var(--stage-accent)}
+.scene-n{font-size:12.5px; color:var(--stage-dim); font-variant-numeric:tabular-nums; min-width:62px; text-align:right}
+
+/* scene visuals (all sized in cqw so they scale like video) */
+.r{}
+.anim .r{animation:rise .55s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(var(--d,0) * .45s)}
+@keyframes rise{from{opacity:0; transform:translateY(2.4cqw)}to{opacity:1; transform:none}}
+.v-big{text-align:center; max-width:80cqw}
+.v-big .t{font-family:var(--f-display); font-weight:800; font-size:calc(6.4cqw * var(--k)); line-height:1.05; letter-spacing:-.02em}
+.v-big .t em{font-style:normal; color:var(--stage-accent)}
+.v-big .s{margin-top:calc(2cqw * var(--k)); font-size:calc(2.5cqw * var(--k)); color:var(--stage-dim)}
+.v-term{width:82cqw; background:#050A14; border-radius:1.4cqw; overflow:hidden; border:1px solid rgba(255,255,255,.08); font-family:var(--f-mono); font-size:calc(2.05cqw * var(--k))}
+.v-term .bar{display:flex; gap:.calc(8cqw * var(--k)); align-items:center; padding:calc(1.1cqw * var(--k)) calc(1.6cqw * var(--k)); background:rgba(255,255,255,.05); color:var(--stage-dim); font-size:calc(1.6cqw * var(--k))}
+.v-term .bar i{width:1.1cqw; height:1.1cqw; border-radius:50%; background:#3B4660}
+.v-term .bar span{margin-left:1cqw}
+.v-term .body{padding:calc(2cqw * var(--k)) calc(2.4cqw * var(--k)); min-height:22cqw; line-height:1.6}
+.tl{white-space:pre-wrap; word-break:break-word}
+.tl-cmd::before{content:"$ "; color:var(--stage-accent)}
+.tl-you::before{content:"> "; color:var(--stage-accent)}
+.tl-out{color:var(--stage-dim)}
+.tl-ok{color:var(--stage-ok)}
+.tl-cl{color:var(--stage-ink)}
+.tl-cl::before{content:"⏺ "; color:var(--stage-accent)}
+.tl.hide{visibility:hidden}
+.cursor::after{content:"▋"; color:var(--stage-accent); animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.v-flow{display:flex; align-items:center; justify-content:center; gap:calc(1.4cqw * var(--k)); flex-wrap:nowrap; width:100%}
+.v-flow .n{flex:0 1 auto; background:var(--stage-2); border:.25cqw solid rgba(255,255,255,.12); border-radius:1.4cqw; padding:calc(2cqw * var(--k)) calc(1.8cqw * var(--k)); font-size:calc(2.1cqw * var(--k)); font-weight:600; text-align:center; max-width:20cqw; line-height:1.25}
+.v-flow .n small{display:block; font-weight:400; color:var(--stage-dim); font-size:calc(1.6cqw * var(--k)); margin-top:.calc(6cqw * var(--k))}
+.v-flow .a{color:var(--stage-accent); font-size:calc(3cqw * var(--k)); flex:0 0 auto}
+.anim .v-flow .n{animation:rise .5s both, lit 1s both; animation-delay:calc(var(--d)*.55s), calc(var(--d)*.55s + .3s)}
+@keyframes lit{0%{border-color:rgba(255,255,255,.12)}40%{border-color:var(--stage-accent); box-shadow:0 0 0 .6cqw rgba(240,164,92,.18)}100%{border-color:rgba(255,255,255,.18)}}
+.v-flowwrap{display:flex; flex-direction:column; align-items:center; gap:calc(2.4cqw * var(--k)); width:100%}
+.v-flowwrap .loop{font-size:calc(1.9cqw * var(--k)); color:var(--stage-accent); border:.2cqw dashed var(--stage-accent); border-radius:99px; padding:.calc(6cqw * var(--k)) calc(2cqw * var(--k))}
+.v-title{font-family:var(--f-display); font-weight:700; font-size:calc(2.7cqw * var(--k)); color:var(--stage-ink); text-align:center}
+.v-list{display:flex; flex-direction:column; gap:calc(1.5cqw * var(--k)); width:74cqw}
+.v-list .it{display:flex; gap:calc(1.8cqw * var(--k)); align-items:center; font-size:calc(2.55cqw * var(--k)); background:rgba(255,255,255,.04); border-radius:1.2cqw; padding:calc(1.3cqw * var(--k)) calc(2cqw * var(--k))}
+.v-list .mk{flex:0 0 3.6cqw; height:3.6cqw; border-radius:50%; display:grid; place-items:center; font-size:calc(1.9cqw * var(--k)); font-weight:800; background:var(--stage-accent); color:#1A1007}
+.v-list .mk.x{background:var(--stage-bad)} .v-list .mk.c{background:var(--stage-ok)}
+.v-list .it small{color:var(--stage-dim); font-size:calc(1.9cqw * var(--k)); margin-left:auto; padding-left:1.4cqw; text-align:right}
+.v-vs{display:grid; grid-template-columns:1fr 1fr; gap:calc(3cqw * var(--k)); width:84cqw}
+.v-vs .col{max-width:none; margin:0; background:rgba(255,255,255,.04); border-radius:1.6cqw; padding:calc(2.4cqw * var(--k)); border-top:.6cqw solid var(--stage-bad)}
+.v-vs .col.g{border-top-color:var(--stage-ok)}
+.v-vs h5{margin:0 0 calc(1.4cqw * var(--k)); font-family:var(--f-display); font-size:calc(2.5cqw * var(--k))}
+.v-vs .col div{font-size:calc(2.15cqw * var(--k)); padding:.calc(8cqw * var(--k)) 0; border-bottom:1px solid rgba(255,255,255,.07); line-height:1.3}
+.v-chat{display:flex; flex-direction:column; gap:calc(1.8cqw * var(--k)); width:76cqw}
+.v-chat .m{max-width:62cqw; padding:calc(1.6cqw * var(--k)) calc(2.2cqw * var(--k)); border-radius:1.8cqw; font-size:calc(2.2cqw * var(--k)); line-height:1.4}
+.v-chat .you{align-self:flex-end; background:var(--stage-accent); color:#1A1007; border-bottom-right-radius:.4cqw}
+.v-chat .cl{align-self:flex-start; background:var(--stage-2); border:1px solid rgba(255,255,255,.1); border-bottom-left-radius:.4cqw}
+.v-chat .who{display:block; font-size:calc(1.5cqw * var(--k)); font-weight:700; letter-spacing:.08em; text-transform:uppercase; opacity:.7; margin-bottom:.4cqw}
+.v-bars{width:78cqw; display:flex; flex-direction:column; gap:calc(1.8cqw * var(--k))}
+.v-bars .row{display:grid; grid-template-columns:24cqw 1fr; align-items:center; gap:calc(2cqw * var(--k)); font-size:calc(2.1cqw * var(--k))}
+.v-bars .track{height:4.2cqw; background:rgba(255,255,255,.06); border-radius:.8cqw; overflow:hidden}
+.v-bars .fill{height:100%; width:var(--w); background:var(--stage-accent); border-radius:.8cqw; display:flex; align-items:center; justify-content:flex-end; padding-right:calc(1.2cqw * var(--k)); color:#1A1007; font-weight:700; font-size:calc(1.8cqw * var(--k)); white-space:nowrap}
+.anim .v-bars .fill{animation:grow 1s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(var(--d)*.45s + .2s)}
+@keyframes grow{from{width:0}}
+.v-bars .foot{font-size:calc(1.6cqw * var(--k)); color:var(--stage-dim); text-align:right}
+.v-browser{width:70cqw; background:#F4F6FA; border-radius:1.3cqw; overflow:hidden; color:#1B2436}
+.v-browser .url{display:flex; gap:.calc(8cqw * var(--k)); align-items:center; background:#DCE2EC; padding:calc(1cqw * var(--k)) calc(1.6cqw * var(--k)); font-size:calc(1.6cqw * var(--k)); font-family:var(--f-mono)}
+.v-browser .url i{width:1cqw; height:1cqw; border-radius:50%; background:#A9B3C5}
+.v-browser .url span{margin-left:1cqw; background:#fff; border-radius:.6cqw; padding:.calc(3cqw * var(--k)) calc(1.4cqw * var(--k)); flex:1}
+.v-browser .pg{padding:calc(1.6cqw * var(--k)); display:flex; flex-direction:column; gap:calc(1.1cqw * var(--k))}
+.wb{border-radius:.7cqw; font-size:calc(1.55cqw * var(--k)); font-weight:700; display:flex; align-items:center; justify-content:center; color:#41506B; background:#E3E8F1}
+.wb.nav{height:3.2cqw; justify-content:space-between; padding:0 calc(1.6cqw * var(--k)); background:#fff}
+.wb.hero{height:11cqw; background:linear-gradient(120deg,#F3C9A6,#F7E2CF); color:#7A3410; font-size:calc(2.4cqw * var(--k)); flex-direction:column; gap:.calc(6cqw * var(--k))}
+.wb.hero b{background:#B8521A; color:#fff; font-size:calc(1.4cqw * var(--k)); padding:.calc(4cqw * var(--k)) calc(1.4cqw * var(--k)); border-radius:99px}
+.wb.cards{background:none; gap:calc(1cqw * var(--k)); height:6cqw}
+.wb.cards div{flex:1; height:100%; background:#fff; border-radius:.7cqw; display:grid; place-items:center}
+.wb.quote{height:4cqw; background:#fff; font-style:italic; font-weight:500}
+.wb.form{height:5cqw; background:#fff; border:.2cqw dashed #A9B3C5}
+.wb.foot{height:2.6cqw; background:#1B2436; color:#C9D2E3}
+
+/* lesson chrome */
+.crumb{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.pill{display:inline-block; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:3px 10px; border-radius:99px; background:var(--accent-soft); color:var(--accent)}
+.quiz{margin:44px 0 10px; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px 22px}
+.quiz h3{margin:0 0 4px}
+.quiz .q{font-weight:600; margin:8px 0 12px}
+.quiz .opts{display:grid; gap:8px}
+.quiz .opt{text-align:left; border:1.5px solid var(--line); background:var(--bg); padding:10px 14px; border-radius:9px; font-size:15.5px; line-height:1.4}
+.quiz .opt:hover{border-color:var(--accent)}
+.quiz .opt.right{border-color:var(--ok); background:var(--ok-soft)}
+.quiz .opt.wrong{border-color:var(--bad); background:var(--bad-soft)}
+.quiz .why{margin-top:12px; font-size:15px}
+.lesson-nav{display:flex; gap:10px; justify-content:space-between; align-items:stretch; margin-top:30px; flex-wrap:wrap}
+.lesson-nav a,.lesson-nav button{flex:1 1 200px; text-decoration:none; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:10px; padding:12px 16px; font-size:15px; line-height:1.3}
+.lesson-nav small{display:block; color:var(--muted); font-size:12px; letter-spacing:.06em; text-transform:uppercase; margin-bottom:2px}
+.lesson-nav .done-btn{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:700; text-align:center}
+.lesson-nav .done-btn.is-done{background:var(--ok-soft); color:var(--ok); border-color:var(--ok)}
+.lesson-nav .next{text-align:right}
+
+/* home */
+.hero-home{padding:8px 0 10px}
+.hero-home h1{font-size:clamp(36px, 6vw, 60px); margin:8px 0 14px}
+.hero-home h1 em{font-style:normal; color:var(--accent)}
+.hero-home .lede{font-size:19px; color:var(--muted); max-width:58ch}
+.cta-row{display:flex; gap:12px; flex-wrap:wrap; margin:22px 0 8px; align-items:center}
+.btn{display:inline-block; text-decoration:none; background:var(--accent); color:var(--accent-ink); font-weight:700; padding:12px 20px; border-radius:10px}
+.btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--line)}
+.home-stats{display:flex; gap:28px; flex-wrap:wrap; margin:26px 0 6px; padding:16px 0; border-block:1px solid var(--line)}
+.home-stats div{font-size:13px; color:var(--muted)}
+.home-stats b{display:block; font-family:var(--f-display); font-size:26px; color:var(--ink); font-variant-numeric:tabular-nums}
+.mods{display:grid; gap:14px; margin-top:26px}
+.mod{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px 20px; display:grid; grid-template-columns:56px minmax(0,1fr); gap:4px 16px}
+.mod .num{font-family:var(--f-display); font-weight:800; font-size:34px; color:var(--accent); line-height:1}
+.mod h3{margin:0; font-size:20px}
+.mod p{margin:4px 0 8px; color:var(--muted); font-size:15px}
+.mod ul{grid-column:2; list-style:none; padding:0; margin:0; display:grid; gap:2px}
+.mod li a{display:flex; gap:10px; align-items:center; text-decoration:none; color:var(--ink); padding:5px 0; font-size:15px}
+.mod li a:hover{color:var(--accent)}
+.mod li .tick{flex:0 0 16px; height:16px; border-radius:50%; border:1.5px solid var(--line); display:grid; place-items:center; font-size:10px; color:transparent}
+.mod li.done .tick{background:var(--ok); border-color:var(--ok); color:var(--surface)}
+.mod li .mins{margin-left:auto; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums}
+
+@media (max-width: 900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .menu-btn{display:inline-block}
+  .side{position:fixed; z-index:25; left:0; top:calc(56px + env(safe-area-inset-top,0px)); bottom:0; height:auto; width:min(86vw, 320px); transform:translateX(-105%); transition:transform .25s; box-shadow:0 10px 40px rgba(0,0,0,.25)}
+  body.nav-open .side{transform:none}
+  body.nav-open .scrim{display:block; position:fixed; inset:0; z-index:24; background:rgba(5,10,20,.4)}
+  .meter{width:70px}
+}
+@media (max-width: 560px){
+  .caption{font-size:14.5px}
+  .mod{grid-template-columns:minmax(0,1fr)}
+  .mod ul{grid-column:1}
+  .mod .num{font-size:26px}
+  .top-progress .lbl{display:none}
+  .meter{width:40px}
+  .brand{font-size:16.5px}
+  .topbar{gap:10px}
+  .menu-btn{padding:5px 10px}
+  .stage{aspect-ratio:3/4; --k:1.55}
+  .scene{padding:4cqw}
+  .v-term,.v-list,.v-vs,.v-chat,.v-bars,.v-browser{width:92cqw}
+  .v-big{max-width:92cqw}
+  .v-term .body{min-height:0}
+  .v-flow{flex-direction:column; gap:1.2cqw}
+  .v-flow .n{width:72cqw; max-width:72cqw}
+  .v-flow .a{transform:rotate(90deg); line-height:1}
+  .v-chat .m{max-width:84cqw}
+  .v-bars .row{grid-template-columns:32cqw minmax(0,1fr)}
+  .v-vs{grid-template-columns:1fr; gap:2.4cqw}
+  .v-vs .col div{padding:.5cqw 0}
+}
+@media (prefers-reduced-motion: reduce){
+  .anim .r,.anim .v-flow .n,.anim .v-bars .fill{animation:none}
+  .cursor::after{animation:none}
+  .side{transition:none}
+}
+</style>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="side">Lessons</button>
+  <a class="brand" href="#home">Build, Ship, <b>Get Paid</b></a>
+  <div class="top-progress"><span class="lbl">Your progress</span><div class="meter"><i id="meterFill"></i></div><span id="meterTxt">0/0</span></div>
+</header>
+<div class="layout">
+  <nav class="side" id="side" aria-label="Course lessons"></nav>
+  <div class="scrim" id="scrim"></div>
+  <main id="main"><div class="col"><p>Loading the course…</p></div></main>
+</div>
+
+<script>
+/* ============================================================
+   COURSE CONTENT
+   Each lesson: id, title, mins, video (scenes), body (HTML), quiz
+   Scene: { say: narration/caption, show: { type, ... } }
+   ============================================================ */
+const COURSE = [
+{ id:"m0", title:"Start here", blurb:"How the course works, and the money conversation nobody else will have with you.", lessons:[
+
+{ id:"welcome", title:"How this course works", mins:5,
+video:[
+ {say:"Welcome. This course takes you from never having used Claude Code to a live website, a paying customer, and your own AI agent.", show:{type:"big", t:"Build. Ship. <em>Get paid.</em>", s:"Claude Code · websites · money · agents"}},
+ {say:"Every module follows the same rhythm. Learn one idea, build something with it, put it live, then work out who would pay for it.", show:{type:"flow", nodes:["Learn it","Build it","Ship it","Sell it"]}},
+ {say:"Each lesson has a short explainer like this one, steps you do on your own computer, and one checkpoint question.", show:{type:"list", items:[["1","Watch the explainer","2 min"],["2","Do the steps yourself","15–40 min"],["3","Answer the checkpoint","1 min"],["4","Mark it complete",""]]}},
+ {say:"One rule. Watching this will not teach you anything on its own. You learn this with your hands on the keyboard.", show:{type:"big", t:"Doing beats watching.", s:"If you skip the steps, you've wasted your time."}}
+],
+body:`
+<p>This course has one job: by the end you should have <b>a live website you built with Claude Code, a real plan for getting paid, and an AI agent you wrote yourself</b>. Not a certificate. Things that exist on the internet.</p>
+
+<h2>How to move through it</h2>
+<ul>
+<li><b>The sidebar</b> (or the <b>Lessons</b> button on a phone) lists every lesson. A green tick means you've marked it complete.</li>
+<li><b>The explainer at the top of each lesson</b> plays like a video. Press play, and if you want it read aloud, leave the speaker button on. Your browser's built-in voice does the narration, so it sounds different on every device. Captions always show underneath.</li>
+<li><b>Grey boxes</b> are terminal commands. <b>Orange boxes</b> are prompts to paste into Claude Code. Both have a Copy button.</li>
+<li><b>The checkpoint</b> at the bottom of each lesson is one question. If you get it wrong, re-read the bit it's about. It's there to catch the misunderstanding that will cost you an hour later.</li>
+<li><b>Mark complete & continue</b> saves your progress in this browser. Different device, different progress.</li>
+</ul>
+
+<h2>What you need</h2>
+<div class="tbl"><table>
+<tr><th>Thing</th><th>Why</th><th>Cost</th></tr>
+<tr><td>A laptop or desktop (Mac, Windows or Linux)</td><td>Claude Code runs on your computer. A phone or iPad won't do for the building parts.</td><td>You have one</td></tr>
+<tr><td>A paid Claude plan (Pro or above), or an Anthropic API key</td><td>Claude Code needs one or the other to run</td><td>Pro is around £18/$20 a month. Check claude.com/pricing for today's prices</td></tr>
+<tr><td>A free GitHub account</td><td>Backup, and how your site gets deployed</td><td>Free</td></tr>
+<tr><td>A free Netlify, Vercel or Cloudflare account</td><td>Hosting</td><td>Free for small sites</td></tr>
+<tr><td>A domain name (Module 4)</td><td>Makes it look real</td><td>£5–£15 a year</td></tr>
+<tr><td>3–5 hours a week</td><td>Less than that and you'll forget everything between sessions</td><td>Your evenings</td></tr>
+</table></div>
+
+<div class="note"><b>About the videos</b>The explainers are animated scenes built into this page, narrated by your browser's text-to-speech voice. They aren't screen recordings, so what you see in your own terminal will look a bit different. Claude Code's interface changes every few weeks anyway, so a recording would go out of date fast. Learn the ideas and you'll cope with the interface changing.</div>
+
+<h2>The order matters</h2>
+<p>Modules 1–4 are skills: installing, prompting, building, shipping. Module 5 is the business side. Module 6 is agents. Please don't skip ahead to agents because they sound more exciting. Almost everyone who sells "AI agents" successfully started by selling something boring that worked, and then added agents for customers who already trusted them.</p>
+`,
+quiz:{q:"What should you have by the end of this course?", a:["A certificate in Claude Code","A live site, a plan for getting paid, and an agent you built","A list of 100 prompt templates","Passive income"], c:1, why:"The course is measured by things you shipped. If you finish without a live site, you watched it, you didn't do it."}},
+
+{ id:"money-truth", title:"The honest money talk", mins:7,
+video:[
+ {say:"Let's get this out of the way. Nobody pays for a website. They pay for what the website does for them: more bookings, more calls, fewer awkward questions.", show:{type:"big", t:"Nobody pays for <em>a website</em>.", s:"They pay for more customers"}},
+ {say:"Online, AI money gets sold as passive and effortless. What actually pays is boring: solving one problem for one type of customer, and talking to real people.", show:{type:"vs", l:"What YouTube sells", li:["Passive income in 30 days","Faceless AI empire","No skills needed","Just post content"], r:"What actually pays", ri:["One problem, one kind of customer","Talking to real people","Showing up for months","Fixing things when they break"]}},
+ {say:"Here's a rough guide to how long each route takes before the first real payment, if you put in steady work. Local client work is by far the fastest.", show:{type:"bars", items:[["Sites for local businesses",1.5,"~2–6 weeks"],["Small paid tool",4,"~2–6 months"],["Content & affiliate site",9,"~6–12+ months"]], max:10, foot:"Rough estimates for someone doing 5–10 focused hours a week"}},
+ {say:"Claude Code removes the coding bottleneck. It doesn't remove the selling bottleneck. That part is still on you.", show:{type:"big", t:"Building is now the <em>easy</em> part.", s:"Selling is the job."}}
+],
+body:`
+<p>You asked for a course on making money with Claude Code. So let's be straight about what it changes and what it doesn't.</p>
+
+<h2>What Claude Code changes</h2>
+<p>Two years ago, building a decent small business website took either coding skill or a page builder and a lot of fiddling. Now someone who has never written HTML can build a clean, fast, mobile-friendly site in an afternoon. That's real, and it's why this is a decent time to start.</p>
+
+<h2>What it doesn't change</h2>
+<p>Because building got easy for you, <b>it got easy for everyone</b>. The market is flooded with people who can make a website. What's still scarce:</p>
+<ul>
+<li>People who will <b>pick up the phone</b> or walk into a shop and talk to an owner.</li>
+<li>People who understand <b>what a plumber or a hair salon actually needs</b>: calls, bookings, showing up on Google Maps.</li>
+<li>People who are <b>still there in six months</b> when something breaks.</li>
+</ul>
+<p>That's the business. Claude Code gives you the hands. The rest is up to you.</p>
+
+<div class="warn"><b>Calling it out</b>If you're hoping to build something once and have money come in while you sleep, that's not realistic for a beginner, and anyone who tells you otherwise is usually selling a course. That includes this one. Judge it on one thing: do you have something live and a real conversation with a potential customer by the end of Module 5?</div>
+
+<h2>The mistake almost every beginner makes</h2>
+<p>They spend 90% of their time building and 10% selling. Then they're surprised that the beautiful site nobody has seen earns nothing. From Module 5 onwards, aim to flip that ratio. With Claude doing the building, you can afford to.</p>
+
+<h2>Realistic numbers</h2>
+<div class="tbl"><table>
+<tr><th>Route</th><th>Typical first payment</th><th>What it's like after a year of real effort</th></tr>
+<tr><td>Websites for local businesses</td><td>£300–£800 for a first small site</td><td>A handful of clients plus monthly care plans. A solid side income, sometimes a full-time one.</td></tr>
+<tr><td>A small paid tool (micro-SaaS)</td><td>£5–£30 a month from your first users</td><td>Anywhere from zero to a real business. Most stay near zero. Big variance.</td></tr>
+<tr><td>Content / affiliate site</td><td>Pennies, then maybe a few pounds a month</td><td>Harder than it used to be now that AI answers show up in search results. Not a beginner route.</td></tr>
+</table></div>
+<p>These are rough ranges from what people typically report, not promises. Your results depend on how many people you talk to more than anything else.</p>
+`,
+quiz:{q:"Claude Code makes building websites much easier. What's the main consequence for someone trying to make money?", a:["You can charge more because it's faster","Building gets cheap for everyone, so selling and service become what makes the difference","You don't need customers anymore","You should build as many sites as possible before talking to anyone"], c:1, why:"When a skill gets easy for everyone, it stops being the thing people pay a premium for. Finding customers, understanding them and looking after them is now where you earn your money."}}
+]},
+
+{ id:"m1", title:"Get set up", blurb:"What Claude Code is, installing it, and just enough terminal to be dangerous.", lessons:[
+
+{ id:"what-is", title:"What Claude Code actually is", mins:6,
+video:[
+ {say:"Claude Code is Claude with hands. You tell it what you want in plain English, and it reads your files, edits them and runs commands for you.", show:{type:"chat", msgs:[["you","Add a contact form under the reviews section"],["cl","Reading index.html and styles.css… I'll add a form section after the reviews, matching the existing colours and spacing. Done, and I checked it on a narrow screen too."]]}},
+ {say:"Under the hood it runs a loop. Read the relevant files, make a plan, change things, then check whether it worked. If it didn't, it goes round again.", show:{type:"flow", nodes:["Read your files","Make a plan","Edit & run commands","Check the result"], loop:"repeats until the job is done"}},
+ {say:"That's the difference from a normal chatbot. A chatbot hands you code to copy and paste. Claude Code works directly in your project.", show:{type:"vs", l:"Chatbot in a browser", li:["You copy-paste code","Can't see your files","You run everything","You find the bugs"], r:"Claude Code", ri:["Edits your files directly","Reads the whole project","Runs commands itself","Tests its own work"]}},
+ {say:"You can use it in the terminal, inside VS Code or JetBrains, in the Claude desktop app, or in a browser at claude dot ai slash code. Same brain, different windows.", show:{type:"list", items:[["›","Terminal","the original"],["›","VS Code / JetBrains","inside your editor"],["›","Claude desktop app","no terminal needed"],["›","Web: claude.ai/code","runs in the cloud"]]}}
+],
+body:`
+<p>Claude Code is an <b>agentic coding tool</b>. Strip the jargon and it means this: instead of chatting about code, Claude works inside a folder on your computer. It can open files, write new ones, change existing ones, and run terminal commands, all while it explains what it's doing and asks permission for anything risky.</p>
+
+<h2>The loop</h2>
+<p>Everything Claude Code does follows the same cycle:</p>
+<ol class="steps">
+<li><b>Gather context.</b> It looks at your files to understand what's there. You can point it at specific files to save time.</li>
+<li><b>Plan.</b> It works out the steps. For bigger jobs you can make it show you the plan before it touches anything (Module 2).</li>
+<li><b>Act.</b> It edits files and runs commands.</li>
+<li><b>Verify.</b> It checks its work, for example by running the site, reading an error message, or taking a screenshot if you've given it a browser.</li>
+</ol>
+<p>That loop is what "agent" means. You'll build your own version in Module 6.</p>
+
+<h2>What it's good at, and what it isn't</h2>
+<div class="tbl"><table>
+<tr><th>Good at</th><th>Not good at</th></tr>
+<tr><td>Building pages, layouts and forms from a clear description</td><td>Knowing what your customer wants. You have to tell it.</td></tr>
+<tr><td>Fixing errors when you paste in the message</td><td>Judging whether a design looks good to a human, unless you show it screenshots</td></tr>
+<tr><td>Explaining code it wrote, line by line</td><td>Remembering last week's session. Each session starts fresh unless you use CLAUDE.md (Module 2)</td></tr>
+<tr><td>Boring repetitive changes across many files</td><td>Being right every time. It can be confidently wrong, so check its work.</td></tr>
+</table></div>
+
+<div class="real"><b>From experience</b>The people who get the most out of Claude Code treat it like a fast, talented junior who has never met the client. It will do excellent work once you give it a clear brief, and it will guess, sometimes badly, when you don't.</div>
+
+<h2>Where it runs</h2>
+<p>This course uses the <b>terminal</b> version because that's where you learn what's actually going on. If the terminal makes you nervous, the <b>VS Code extension</b> and the <b>Claude desktop app</b> work the same way with a friendlier window. Everything you learn here carries over.</p>
+`,
+quiz:{q:"What makes Claude Code an 'agent' rather than a chatbot?", a:["It uses a bigger model","It works in a loop: read files, plan, act on your project, check the result","It's free","It can browse social media"], c:1, why:"An agent takes actions with tools and checks the results, round and round, until the goal is met. A chatbot only replies with text."}},
+
+{ id:"install", title:"Install it and run it for the first time", mins:15,
+video:[
+ {say:"Open your terminal. On Mac or Linux, paste the install command from Anthropic and press enter. On Windows there's a PowerShell version.", show:{type:"term", title:"Terminal", lines:[["cmd","curl -fsSL https://claude.ai/install.sh | bash"],["out","Installing Claude Code…"],["ok","✔ Claude Code installed"],["cmd","claude --version"],["out","2.x.x (Claude Code)"]]}},
+ {say:"Make a folder for your first project, move into it, and type claude. The first time, it asks you to log in with your Claude account.", show:{type:"term", title:"Terminal", lines:[["cmd","mkdir my-first-site"],["cmd","cd my-first-site"],["cmd","claude"],["out","Welcome to Claude Code"],["out","Select login method: Claude account (Pro/Max) · API key"]]}},
+ {say:"Once you're in, talk to it in normal English. Start by asking what it can see. In an empty folder, the answer is: nothing yet.", show:{type:"term", title:"claude · my-first-site", lines:[["you","What's in this folder, and what could you build here?"],["cl","This folder is empty. I can create files here, for example a simple website with index.html and styles.css. Want me to start one?"]]}},
+ {say:"That's it. Installed, logged in, first message sent. Everything else in this course builds on this.", show:{type:"list", items:[["✓","Claude Code installed",""],["✓","Logged in",""],["✓","First message sent",""]], mark:"c"}}
+],
+body:`
+<ol class="steps">
+<li><b>Open a terminal.</b>
+<ul><li>Mac: press <code>Cmd + Space</code>, type <i>Terminal</i>, press Enter.</li>
+<li>Windows: press Start, type <i>PowerShell</i>, open it.</li>
+<li>Linux: you already know.</li></ul></li>
+
+<li><b>Install Claude Code.</b> Mac / Linux / WSL:
+<pre><code>curl -fsSL https://claude.ai/install.sh | bash</code></pre>
+Windows PowerShell:
+<pre><code>irm https://claude.ai/install.ps1 | iex</code></pre>
+<p>If you already have Node.js 18 or newer, this works on any system too:</p>
+<pre><code>npm install -g @anthropic-ai/claude-code</code></pre>
+<p>Install commands do change occasionally. If one fails, check the official setup page at <a href="https://code.claude.com/docs" target="_blank" rel="noopener">code.claude.com/docs</a>. That's the source of truth, not this page.</p></li>
+
+<li><b>Close and reopen the terminal</b>, then check it worked:
+<pre><code>claude --version</code></pre>
+If you see <i>command not found</i>, you almost certainly just need to open a new terminal window.</li>
+
+<li><b>Make a project folder and start Claude Code in it.</b>
+<pre><code>mkdir my-first-site
+cd my-first-site
+claude</code></pre></li>
+
+<li><b>Log in.</b> Choose your Claude account if you have Pro or Max. Choose API key if you're paying per use through the Anthropic Console.</li>
+
+<li><b>Say hello properly.</b>
+<pre class="prompt"><code>What's in this folder? Explain in two sentences what you can and can't do here.</code></pre></li>
+
+<li><b>Leave</b> by typing <code>/exit</code> or pressing <code>Ctrl + C</code> twice.</li>
+</ol>
+
+<h2>Subscription or API key?</h2>
+<div class="tbl"><table>
+<tr><th></th><th>Claude subscription (Pro / Max)</th><th>API key (pay per use)</th></tr>
+<tr><td>Cost</td><td>Fixed monthly price, with usage limits that reset</td><td>You pay for exactly what you use. Long sessions can get expensive.</td></tr>
+<tr><td>Best for</td><td>Learning and building every day. <b>Start here.</b></td><td>Running your own agents in Module 6, and automation</td></tr>
+<tr><td>Risk</td><td>Hitting a limit and waiting for it to reset</td><td>A surprise bill if you leave something running. Set a spending limit in the Console.</td></tr>
+</table></div>
+
+<div class="note"><b>Prefer not to use the terminal?</b>Install the Claude Code extension in VS Code (search the Extensions panel for "Claude Code"), or use the Code tab in the Claude desktop app. The rest of the course still applies. Just type the prompts into that window instead.</div>
+`,
+quiz:{q:"You've just installed Claude Code, typed `claude`, and got 'command not found'. What's the first thing to try?", a:["Reinstall your operating system","Close the terminal and open a new one","Buy the Max plan","Use a different folder"], c:1, why:"The installer adds Claude to your PATH, but terminals that were already open don't pick that up. A fresh window fixes it nine times out of ten."}},
+
+{ id:"terminal", title:"The terminal in 10 minutes", mins:10,
+video:[
+ {say:"The terminal looks scary, but it's just a text version of your file explorer. You type where to go and what to do instead of clicking.", show:{type:"big", t:"A file explorer <em>you type into</em>.", s:"That's all the terminal is"}},
+ {say:"pwd tells you where you are. ls lists what's here. cd moves you into a folder, and cd dot dot moves you back out.", show:{type:"term", title:"Terminal", lines:[["cmd","pwd"],["out","/Users/sam/projects"],["cmd","ls"],["out","my-first-site   notes.txt"],["cmd","cd my-first-site"],["cmd","cd .."]]}},
+ {say:"Those, plus a few more, are all you'll need for this whole course. Claude runs everything else for you.", show:{type:"list", items:[["1","pwd","where am I?"],["2","ls","what's here?"],["3","cd folder / cd ..","go in / go back"],["4","mkdir name","make a folder"],["5","Ctrl + C","stop whatever's running"]]}},
+ {say:"And if you ever see a command you don't understand, ask Claude what it does before you approve it. That habit alone will keep you safe.", show:{type:"chat", msgs:[["you","What does 'rm -rf build' do? Is it safe?"],["cl","It permanently deletes the 'build' folder and everything in it. It's safe here because build is generated output, and I can recreate it with npm run build."]]}}
+],
+body:`
+<p>You don't need to become a terminal person. You need about eight commands, and the confidence to read what Claude is about to run.</p>
+
+<div class="tbl"><table>
+<tr><th>Command</th><th>What it does</th><th>Windows PowerShell</th></tr>
+<tr><td><code>pwd</code></td><td>Shows which folder you're in</td><td>same</td></tr>
+<tr><td><code>ls</code></td><td>Lists files in this folder</td><td>same (or <code>dir</code>)</td></tr>
+<tr><td><code>cd my-site</code></td><td>Goes into a folder</td><td>same</td></tr>
+<tr><td><code>cd ..</code></td><td>Goes up one folder</td><td>same</td></tr>
+<tr><td><code>mkdir my-site</code></td><td>Makes a new folder</td><td>same</td></tr>
+<tr><td><code>open .</code></td><td>Opens this folder in Finder</td><td><code>explorer .</code></td></tr>
+<tr><td><code>clear</code></td><td>Clears the screen (nothing is deleted)</td><td><code>cls</code></td></tr>
+<tr><td><code>Ctrl + C</code></td><td>Stops whatever's running</td><td>same</td></tr>
+</table></div>
+
+<h2>Two tricks that save hours</h2>
+<ul>
+<li><b>Drag a folder onto the terminal window</b> and its full path gets typed for you. Type <code>cd </code> (with the space) first, then drag.</li>
+<li><b>Press the up arrow</b> to bring back your last command.</li>
+</ul>
+
+<h2>The one habit that keeps you safe</h2>
+<p>Claude Code asks permission before running commands that could change things. <b>Read the command before you press yes.</b> If you don't understand it, say no and ask:</p>
+<pre class="prompt"><code>Before you run that, explain what it does in plain English and whether it can delete or overwrite anything.</code></pre>
+<div class="warn"><b>Be careful with</b><code>rm -rf</code> (deletes permanently, no bin), anything with <code>sudo</code> (runs with admin rights), and anything that pipes a download into a shell from a site you don't recognise. None of these are automatically bad. They're just where you slow down and read.</div>
+
+<h2>Try it now</h2>
+<ol class="steps">
+<li>Open a terminal and run <code>pwd</code>, then <code>ls</code>.</li>
+<li>Make a projects folder and go into it: <code>mkdir projects</code>, then <code>cd projects</code>.</li>
+<li>Move your <code>my-first-site</code> folder from the last lesson in here (drag it in Finder or Explorer), then <code>cd my-first-site</code>.</li>
+<li>Run <code>open .</code> (Mac) or <code>explorer .</code> (Windows) and watch the folder pop up.</li>
+</ol>
+`,
+quiz:{q:"Claude asks to run `rm -rf images`. You're not sure why. What should you do?", a:["Approve it. Claude knows best.","Deny it and ask Claude to explain what it does and why it's needed","Close the terminal","Approve it but run it twice"], c:1, why:"rm -rf permanently deletes a folder. It might be fine, for example if the folder is generated output, but if you can't explain why it's needed, don't approve it."}}
+]},
+
+{ id:"m2", title:"Working with Claude Code", blurb:"How to brief it, how to keep it on track, and how to undo when it goes wrong.", lessons:[
+
+{ id:"prompting", title:"How to talk to it", mins:12,
+video:[
+ {say:"Here's the difference between a beginner prompt and a good one. Vague in, generic out. Specific in, useful out.", show:{type:"vs", l:"Vague", li:["\"make me a website\"","\"make it better\"","\"fix it\""], r:"Specific", ri:["One-page site for a dog groomer in Leeds","Hero, services with prices, reviews, booking form","Warm and friendly, not corporate","Plain HTML and CSS, works on phones"]}},
+ {say:"A good brief answers five questions: who it's for, what it must do, how it should feel, what the limits are, and how you'll know it's done.", show:{type:"list", items:[["1","Who is it for?",""],["2","What must it do?",""],["3","How should it feel?",""],["4","Constraints",""],["5","How will we check it?",""]]}},
+ {say:"Then work in small steps. Change one thing, look at it, then the next. Screenshots help a lot. Claude can see images you paste in.", show:{type:"chat", msgs:[["you","[screenshot] The hero headline wraps onto four lines on my phone. Fix just that."],["cl","At 375 pixels wide the headline is 48px. I'll scale it down on small screens and tighten the line height. Nothing else changes."]]}},
+ {say:"Small, clear steps beat one giant prompt every time.", show:{type:"big", t:"Small steps beat <em>giant prompts</em>.", s:"One change → look → next change"}}
+],
+body:`
+<p>Most bad results from Claude Code come from bad briefs. Treat every prompt like a message to a contractor you can't phone back.</p>
+
+<h2>The five-part brief</h2>
+<div class="tbl"><table>
+<tr><th>Part</th><th>Weak</th><th>Strong</th></tr>
+<tr><td>Who it's for</td><td>a business</td><td>Paws & Suds, a dog groomer in Headingley, Leeds. Customers are local dog owners booking on their phones.</td></tr>
+<tr><td>What it must do</td><td>a website</td><td>Get people to book or call. Show services and prices, three real reviews, opening hours, a map link.</td></tr>
+<tr><td>How it should feel</td><td>nice</td><td>Warm, friendly and a bit playful. Clean, not cutesy. Like a good independent shop, not a chain.</td></tr>
+<tr><td>Constraints</td><td>(none)</td><td>Plain HTML and CSS, no frameworks. Must work on phones. No stock photos of people. Fast to load.</td></tr>
+<tr><td>How we check</td><td>(none)</td><td>Check it at 375px and 1280px wide. Booking button visible without scrolling on a phone.</td></tr>
+</table></div>
+
+<p>Put together, it looks like this:</p>
+<pre class="prompt"><code>Build a one-page website for Paws & Suds, a dog groomer in Headingley, Leeds.
+Goal: get local dog owners to book or call. Most visitors are on phones.
+
+Sections: hero with a "Book a groom" button and phone number, services with prices
+(Bath & brush £35, Full groom £50, Puppy intro £25), three reviews, opening hours,
+a map link, and a footer.
+
+Feel: warm, friendly, a little playful, clean. An independent shop, not a chain.
+Constraints: plain HTML + CSS in index.html and styles.css, no frameworks,
+no stock photos of people, fast to load.
+
+Before you finish, check the layout at 375px and 1280px wide and tell me
+anything you weren't sure about.</code></pre>
+
+<h2>Habits that make it better</h2>
+<ul>
+<li><b>One change per message</b> once the first version exists. "Make the header sticky and change the font and add a gallery" gets you three half-done things.</li>
+<li><b>Paste screenshots.</b> Drag an image into the terminal, or paste it with <code>Ctrl + V</code>. Showing beats describing.</li>
+<li><b>Say what NOT to change.</b> "Only touch the pricing section."</li>
+<li><b>Ask for options</b> when you don't know what you want: "Give me three different hero layouts as separate files so I can compare them."</li>
+<li><b>Ask it to explain.</b> "Explain what you just changed and why, like I'm new to CSS." This is how you actually learn.</li>
+<li><b>Point at files</b> with <code>@</code>: <code>@styles.css</code> tells it exactly where to look.</li>
+</ul>
+
+<div class="warn"><b>Stop doing this</b>"Make it better" and "make it pop" are you passing your job to Claude. It will make <i>something</i> different, and you'll go round in circles. Decide what's wrong first ("the services section feels cramped and the prices are hard to spot"), then ask.</div>
+`,
+quiz:{q:"Your first version is done. You want a sticky header, a new font, and a photo gallery. What's the best approach?", a:["One prompt with all three","Three separate prompts, checking the result after each","Start over with a longer prompt","Ask Claude to 'improve everything'"], c:1, why:"Small steps let you see what each change did and undo just that one if it's wrong. A combined request makes it harder to tell what broke."}},
+
+{ id:"plan-mode", title:"Plan mode, permissions and CLAUDE.md", mins:12,
+video:[
+ {say:"Press Shift plus Tab to cycle modes. In plan mode, Claude researches and writes a plan, but doesn't touch a single file until you approve it.", show:{type:"term", title:"claude · plan mode", lines:[["out","⏸ plan mode on (shift+tab to cycle)"],["you","Add a booking page with a form and link it from the nav"],["cl","Plan: 1) create booking.html using the existing layout 2) add the form with name, phone, dog breed, preferred date 3) add a 'Book' link to the nav on every page 4) check it at phone width"],["out","Would you like to proceed?  ❯ Yes   No, keep planning"]]}},
+ {say:"Use plan mode for anything that touches more than a couple of files. Reading a plan takes thirty seconds. Undoing a bad change takes much longer.", show:{type:"flow", nodes:["You ask","Claude plans","You review & push back","Claude builds"]}},
+ {say:"CLAUDE.md is a file Claude reads at the start of every session. It's your project's memory: what the project is, the rules, the style.", show:{type:"term", title:"CLAUDE.md", lines:[["cl","# Paws & Suds website"],["out","Client: dog groomer, Headingley, Leeds."],["out","Plain HTML + CSS. No frameworks. No build step."],["out","Brand: teal #1F6F6B, cream #FFF8EE. Font: Nunito."],["out","Always check 375px and 1280px before finishing."],["out","Never change prices without asking me."]]}},
+ {say:"Permission modes decide how much Claude can do without asking. Start cautious. Loosen it once you trust what it's doing in this project.", show:{type:"list", items:[["1","Default","asks before edits & commands"],["2","Accept edits","edits freely, asks for commands"],["3","Plan mode","read-only until you approve"]]}}
+],
+body:`
+<h2>Plan mode</h2>
+<p>Press <code>Shift + Tab</code> to cycle through modes. The current one shows at the bottom of the screen. In <b>plan mode</b>, Claude can read your files and think, but it can't change anything. It hands you a plan, and you either approve it or argue with it.</p>
+<p><b>Use it whenever</b> a change touches more than two or three files, you're not sure how to approach something, or you're about to do something hard to reverse.</p>
+<p><b>Argue with the plan.</b> This is where your judgement counts most. Some useful pushback:</p>
+<pre class="prompt"><code>Simpler. We don't need a JavaScript library for this, just use a normal HTML form.
+Also skip step 4, the client hasn't asked for email confirmations.</code></pre>
+
+<h2>Permissions</h2>
+<p>By default, Claude asks before editing files and running commands. When it asks, you can usually allow it once, or allow it for the rest of the session or project.</p>
+<ul>
+<li><b>Default</b>: asks for edits and commands. Use it while you're learning.</li>
+<li><b>Accept edits</b>: changes files freely, still asks before running commands. Good once you have git set up (next lesson).</li>
+<li><b>Plan</b>: read-only.</li>
+</ul>
+<div class="warn"><b>Don't</b>run Claude Code in "skip all permissions" mode on your own computer while you're learning. It exists for locked-down sandboxes and automation. On your laptop, one confident mistake can delete things that aren't in the project.</div>
+
+<h2>CLAUDE.md: the project's memory</h2>
+<p>Each new session starts fresh. Claude doesn't remember yesterday. <code>CLAUDE.md</code> is a file in your project folder that Claude reads automatically at the start of every session. Create a starter one with:</p>
+<pre><code>/init</code></pre>
+<p>Then edit it. A good CLAUDE.md for a client site is short and specific:</p>
+<pre><code># Paws & Suds website
+
+## What this is
+One-page marketing site for a dog groomer in Headingley, Leeds.
+Goal: phone calls and booking-form submissions.
+
+## Tech
+Plain HTML + CSS (index.html, styles.css). No frameworks, no build step.
+Hosted on Netlify from the main branch.
+
+## Brand
+Teal #1F6F6B, cream #FFF8EE, charcoal #222. Font: Nunito from Google Fonts.
+Tone: warm, friendly, plain English. Owner's name is Dee.
+
+## Rules
+- Check layouts at 375px and 1280px wide before saying you're done.
+- Never change prices, phone numbers or opening hours without asking me.
+- Compress any new image to under 200 KB.
+- Commit after each working change with a clear message.</code></pre>
+<p>When Claude keeps making the same mistake, don't just correct it. Add a rule to CLAUDE.md so it doesn't happen again. Typing <code>#</code> at the start of a message is a quick way to add a memory.</p>
+`,
+quiz:{q:"Claude keeps using a font the client doesn't want, session after session. What's the proper fix?", a:["Correct it every time","Add the correct font as a rule in CLAUDE.md","Switch to a different AI","Use plan mode"], c:1, why:"Sessions start fresh, but CLAUDE.md is read every time. Rules that should always apply belong there."}},
+
+{ id:"safety-net", title:"Your undo button: git, rewind and /clear", mins:12,
+video:[
+ {say:"Claude will break things. Everyone's does. That's fine, as long as you can get back to the last version that worked.", show:{type:"big", t:"It will break things.", s:"Being able to undo is what makes that fine"}},
+ {say:"Git saves snapshots of your project. Make one every time something works. You don't even need to type the commands. Just ask Claude to commit.", show:{type:"term", title:"Terminal", lines:[["cmd","git init"],["cmd","git add -A"],["cmd","git commit -m \"Working hero and services section\""],["ok","[main 3f2a1c9] Working hero and services section"]]}},
+ {say:"The rhythm is simple. Working version, commit, try something risky. If it breaks, roll back to the commit. If it works, commit again.", show:{type:"flow", nodes:["It works","Commit","Try something risky","Broken? Roll back"], loop:"commit every time it works"}},
+ {say:"Inside Claude Code: Escape stops it mid-task. Double Escape rewinds to an earlier point. Slash clear starts a fresh conversation when you switch tasks.", show:{type:"list", items:[["Esc","Stop Claude right now",""],["Esc Esc","Rewind to an earlier point","/rewind"],["/clear","Fresh start for a new task",""],["/compact","Summarise a long session",""]]}}
+],
+body:`
+<h2>Git, minus the jargon</h2>
+<p>Git takes snapshots of your project folder. Each snapshot is a <b>commit</b>, with a message saying what changed. You can always go back to any commit. That's 90% of what you need from it.</p>
+<p>Set it up once per project. You can ask Claude to do it:</p>
+<pre class="prompt"><code>Set up git for this project with a sensible .gitignore, then make the first commit.</code></pre>
+<p>Or do it yourself:</p>
+<pre><code>git init
+git add -A
+git commit -m "First working version"</code></pre>
+<p>If git complains it doesn't know who you are, run these once with your own details:</p>
+<pre><code>git config --global user.name "Your Name"
+git config --global user.email "you@example.com"</code></pre>
+
+<h2>The rhythm</h2>
+<ol class="steps">
+<li>Something works? <b>Commit.</b> Just say "commit this". Claude writes a decent message.</li>
+<li>Try the next change.</li>
+<li>It went wrong and Claude can't fix it in one or two tries? Roll back:
+<pre class="prompt"><code>That didn't work. Throw away all changes since the last commit.</code></pre></li>
+</ol>
+
+<h2>Claude Code's own undo tools</h2>
+<div class="tbl"><table>
+<tr><th>Key / command</th><th>What it does</th><th>When to use it</th></tr>
+<tr><td><code>Esc</code></td><td>Stops Claude mid-task</td><td>The moment you see it heading the wrong way. Don't wait for it to finish.</td></tr>
+<tr><td><code>Esc</code> <code>Esc</code> or <code>/rewind</code></td><td>Goes back to an earlier message, optionally undoing the file changes made since</td><td>"Let's pretend the last 10 minutes didn't happen"</td></tr>
+<tr><td><code>/clear</code></td><td>Wipes the conversation (not your files)</td><td>Every time you start a different task</td></tr>
+<tr><td><code>/compact</code></td><td>Summarises the conversation to free up space</td><td>Long sessions where it's starting to forget things</td></tr>
+<tr><td><code>/help</code></td><td>Lists every command</td><td>Whenever you forget</td></tr>
+</table></div>
+
+<div class="real"><b>Why /clear matters more than you'd think</b>Long conversations make Claude worse. It's juggling everything you've said, including the three approaches you abandoned. When you move from "fix the header" to "add a booking page", type <code>/clear</code>. Fresh context gets you sharper work and uses less of your plan's limits.</div>
+
+<div class="warn"><b>Rewind is not a backup</b>Rewind tracks Claude's own edits, but it won't undo things like a deleted database or a command that changed something outside your project. Git commits are your real safety net. Commit often.</div>
+`,
+quiz:{q:"You've finished the header and now want to build a booking page. What should you do first?", a:["Keep going in the same conversation","Commit the header work, then /clear and start the new task","Run /rewind","Close Claude Code for the day"], c:1, why:"Committing saves the working state. /clear gives the new task a clean context, which means better results and less usage."}}
+]},
+
+{ id:"m3", title:"Build the website", blurb:"From empty folder to a site that looks like a professional made it.", lessons:[
+
+{ id:"first-site", title:"Build a one-page site in 20 minutes", mins:25,
+video:[
+ {say:"Pick a real local business with a bad website, or none. You'll build their homepage. It's your practice project and your first sales demo at the same time.", show:{type:"big", t:"Practice on a <em>real</em> business.", s:"Your practice project doubles as a sales demo"}},
+ {say:"Give Claude the five-part brief from Module 2. Watch it create the files.", show:{type:"term", title:"claude · paws-and-suds", lines:[["you","Build a one-page website for Paws & Suds… (full brief)"],["cl","Creating index.html with hero, services, reviews, hours, map link, footer"],["cl","Creating styles.css: mobile-first, teal and cream palette"],["ok","✔ Checked at 375px and 1280px"]]}},
+ {say:"Open it in your browser. Here's roughly what you'll get: navigation, a hero with one clear button, services, a review, a form and a footer.", show:{type:"browser", url:"paws-and-suds/index.html", blocks:["nav","hero","cards","quote","form","foot"]}},
+ {say:"Then look at it on a phone-sized screen, fix the worst thing, and commit. Repeat that loop a few times and you're done.", show:{type:"flow", nodes:["Check on phone size","Fix the worst thing","Commit"], loop:"repeat 3–5 times"}}
+],
+body:`
+<h2>Step 0: pick the business</h2>
+<p>Open Google Maps, search for a local trade near you (dog groomer, barber, plumber, café, driving instructor), and find one with <b>good reviews but no website, or a bad one</b>. Write down their name, services, prices if they're listed, phone number, opening hours and two or three of their best reviews.</p>
+<p>Why a real one: you'll learn more from real details than from "Acme Corp", and in Module 5 this becomes the demo you show them.</p>
+
+<h2>Step 1: make the project</h2>
+<pre><code>cd ~/projects
+mkdir paws-and-suds
+cd paws-and-suds
+git init
+claude</code></pre>
+
+<h2>Step 2: brief it</h2>
+<p>Use plan mode (<code>Shift + Tab</code>) for this first build so you can check the approach. Swap in your business's real details:</p>
+<pre class="prompt"><code>Build a one-page website for [BUSINESS NAME], a [TRADE] in [AREA].
+Goal: get people to [call / book / visit]. Most visitors are on phones.
+
+Real details to use:
+- Services and prices: [list]
+- Phone: [number]   Hours: [hours]   Address: [address]
+- Reviews (use these exactly): [paste 2-3]
+
+Sections: hero with one clear button and the phone number, services, reviews,
+hours and location with a Google Maps link, footer.
+
+Feel: [3-4 words, e.g. warm, local, trustworthy, no-nonsense].
+Constraints: plain HTML + CSS (index.html, styles.css), no frameworks,
+mobile-first, no stock photos of people, use placeholders where photos will go.
+
+Check it at 375px and 1280px wide before finishing. List anything you guessed.</code></pre>
+
+<h2>Step 3: look at it</h2>
+<pre><code>open index.html</code></pre>
+<p>On Windows: <code>start index.html</code>. Or just ask Claude: "start a local preview server and give me the link".</p>
+<p><b>Check the phone view:</b> in Chrome, press <code>F12</code>, then <code>Ctrl + Shift + M</code> (<code>Cmd + Shift + M</code> on Mac) to toggle device mode. Pick an iPhone from the dropdown at the top.</p>
+
+<h2>Step 4: the improvement loop</h2>
+<ol class="steps">
+<li>Find the single worst thing. Be specific: "the prices are tiny and grey on mobile".</li>
+<li>Screenshot it and paste it in with one sentence about what's wrong.</li>
+<li>Check the fix, then say "commit this".</li>
+<li>Repeat 3–5 times. Then stop. "Good enough to show someone" beats perfect.</li>
+</ol>
+
+<h2>Plain HTML or a framework?</h2>
+<p>For a local business brochure site, <b>plain HTML and CSS</b>. It's free to host, fast, has almost nothing to break, and you can read every line. Reach for Astro or Next.js when you need lots of pages generated from data (a blog, a product catalogue) or user accounts. Not before. Beginners who start with Next.js spend their first week debugging build errors instead of shipping.</p>
+
+<div class="note"><b>Done when</b>You have index.html and styles.css, it looks decent on a phone, the business's real details are in it, and it's committed to git.</div>
+`,
+quiz:{q:"Why build your practice site for a real local business rather than a made-up one?", a:["Real businesses pay for practice sites automatically","Real details teach you more, and the result becomes a sales demo you can show them","Made-up businesses are against Claude's rules","It's faster to type"], c:1, why:"You're building your first piece of sales material while you learn. A finished demo with their name on it is the best opener you'll ever have."}},
+
+{ id:"make-it-good", title:"Make it look like a professional made it", mins:20,
+video:[
+ {say:"AI-built sites have a look, and customers are starting to recognise it. Purple gradients, the same rounded cards everywhere, copy that could be about anything.", show:{type:"vs", l:"Looks AI-generated", li:["Purple-blue gradient hero","Same rounded card everywhere","\"Elevate your experience\"","Emoji as icons"], r:"Looks hired", ri:["Colours from the business itself","Real photos, real prices","Copy that sounds like the owner","One clear action"]}},
+ {say:"The fix is references. Find three sites you like, screenshot them, give them to Claude, and ask for a short style guide first, before any code.", show:{type:"flow", nodes:["Find 3 sites you like","Screenshot them","Ask for a style guide","Then restyle"]}},
+ {say:"Then run checks. Chrome's Lighthouse scores speed, accessibility and search basics. Aim for green, but don't obsess over a perfect hundred.", show:{type:"bars", items:[["Performance",94,"94"],["Accessibility",100,"100"],["Best practices",96,"96"],["SEO",100,"100"]], max:100, foot:"Example Lighthouse scores for a plain HTML site"}},
+ {say:"Remember: words sell, design builds trust. Get the copy right first.", show:{type:"big", t:"Copy sells.", s:"Design just stops it looking dodgy."}}
+],
+body:`
+<h2>Use references, not adjectives</h2>
+<p>"Make it modern and clean" gets you the average of every website on the internet. Show it what you mean instead.</p>
+<ol class="steps">
+<li>Find three websites you think look great. Ideally in a similar trade, but not necessarily.</li>
+<li>Take a screenshot of the top part of each.</li>
+<li>Paste them into Claude Code with:
+<pre class="prompt"><code>Here are three sites I like. Don't write any code yet.
+Write a short style guide for our site based on what these do well:
+colours (take the main one from the business's logo or shopfront),
+2 fonts from Google Fonts, spacing, button style, and how photos are used.
+Explain each choice in one line. Then wait for me.</code></pre></li>
+<li>Edit the style guide, paste it into CLAUDE.md, then: "Restyle the site to follow the style guide in CLAUDE.md."</li>
+</ol>
+
+<h2>The details that read as "professional"</h2>
+<ul>
+<li><b>Real photos</b> of the actual business. Ask the owner for five phone pictures. One real photo of the shop beats ten stock images.</li>
+<li><b>Prices on the page.</b> Hiding them costs local businesses enquiries.</li>
+<li><b>One main action.</b> Every section should point towards one thing: call, or book. Not five different buttons.</li>
+<li><b>Phone number tappable</b> on mobile. Ask: "make the phone number a tel: link everywhere".</li>
+<li><b>Fast.</b> Ask Claude to "convert images to WebP, resize them to the size they're shown at, and lazy-load anything below the fold".</li>
+</ul>
+
+<h2>Copy: write like the owner talks</h2>
+<pre class="prompt"><code>Rewrite all the text on the page. Rules: plain English, short sentences,
+sounds like Dee (the owner) talking to a regular customer. No "elevate",
+"seamless", "unleash", "experience", or "nestled". Lead with what customers
+care about: price, how long it takes, whether their nervous dog will be OK.</code></pre>
+
+<h2>Check it properly</h2>
+<p>In Chrome: <code>F12</code> → <b>Lighthouse</b> tab → <b>Analyze page load</b>. Then paste the results into Claude:</p>
+<pre class="prompt"><code>Here's my Lighthouse report. Fix the accessibility and SEO issues first,
+then performance. Explain each fix in one line.</code></pre>
+
+<div class="note"><b>Coming in Module 6</b>You can give Claude its own browser (the Playwright MCP server) so it can open the site, screenshot it at different sizes, and fix what it sees without you screenshotting anything.</div>
+`,
+quiz:{q:"What's the best way to get Claude to produce a design you'll actually like?", a:["Use more adjectives: 'modern, sleek, premium'","Show it screenshots of sites you like and agree a style guide before any code","Let it pick everything","Ask for a purple gradient"], c:1, why:"References turn your vague taste into something specific. Agreeing a style guide first means you argue about choices before they're baked into code."}},
+
+{ id:"forms-seo", title:"Contact forms, SEO and analytics", mins:18,
+video:[
+ {say:"A plain HTML site can't send emails by itself. You need a form service in the middle that passes messages on to the owner's inbox.", show:{type:"flow", nodes:["Visitor fills form","Form service<small>Netlify Forms / Formspree</small>","Email to owner"]}},
+ {say:"With Netlify, it's one attribute on the form tag. Netlify spots it when you deploy and collects submissions for you.", show:{type:"term", title:"index.html", lines:[["out","<form name=\"booking\" method=\"POST\" data-netlify=\"true\">"],["out","  <input name=\"name\" required>"],["out","  <input name=\"phone\" type=\"tel\" required>"],["out","  <button>Request a booking</button>"],["out","</form>"]]}},
+ {say:"For local businesses, SEO is mostly basics: a clear title, a description, the town name in the text, speed, and above all a Google Business Profile.", show:{type:"list", items:[["✓","Page title with trade + town",""],["✓","Meta description",""],["✓","Town names in real sentences",""],["✓","Fast on mobile",""],["★","Google Business Profile","biggest win"]], mark:"c"}},
+ {say:"Here's the honest bit: for a local business, the Google Business Profile matters more than anything on the website itself.", show:{type:"big", t:"Google Maps listing <em>&gt;</em> website", s:"Set up or fix their Google Business Profile as part of the job"}}
+],
+body:`
+<h2>Contact and booking forms</h2>
+<p>A static site has no server to send email, so you use a form service:</p>
+<div class="tbl"><table>
+<tr><th>Option</th><th>How</th><th>Good for</th></tr>
+<tr><td>Netlify Forms</td><td>Add <code>data-netlify="true"</code> to the form. Done.</td><td>Sites hosted on Netlify. Easiest.</td></tr>
+<tr><td>Formspree</td><td>Point the form's <code>action</code> at your Formspree address</td><td>Any host</td></tr>
+<tr><td>A booking tool (Calendly, Square, Fresha, Setmore)</td><td>Link to it, or paste their embed code</td><td>Businesses that book appointments. Often better than a form.</td></tr>
+</table></div>
+<pre class="prompt"><code>Add a booking request form (name, phone, dog's name and breed, preferred date,
+notes) using Netlify Forms. Add a honeypot field to stop spam. After submitting,
+show a thank-you page that says Dee will text back within a day.</code></pre>
+<div class="warn"><b>Test it for real</b>Forms only work once the site is deployed (next module). Submit a test entry and confirm the email actually arrives in the owner's inbox, not their spam folder. A broken form is worse than no form, because people think they've booked.</div>
+
+<h2>SEO for local businesses</h2>
+<p>There's a whole industry of SEO nonsense. For a local trade, this is what matters, roughly in order:</p>
+<ol class="steps">
+<li><b>Google Business Profile.</b> The listing that shows on Google Maps. Make sure it exists, is claimed by the owner, has correct hours, photos, the website link, and is getting reviews. This usually matters more than the website.</li>
+<li><b>Title and description.</b> e.g. <i>"Dog Grooming in Headingley, Leeds | Paws & Suds"</i>.</li>
+<li><b>Say where they are</b> in normal sentences: "We groom dogs from Headingley, Kirkstall and Hyde Park."</li>
+<li><b>Fast and mobile-friendly.</b> You did this in the last lesson.</li>
+<li><b>Business details as structured data</b>, so Google can read them reliably:</li>
+</ol>
+<pre class="prompt"><code>Add LocalBusiness structured data (JSON-LD) with the business name, address,
+phone, opening hours and website. Also add a proper title, meta description,
+Open Graph tags for link previews, a favicon, a sitemap.xml and a robots.txt.</code></pre>
+
+<h2>Analytics</h2>
+<p>Owners want to know if the site is working. Simple, privacy-friendly options: <b>Cloudflare Web Analytics</b> (free), <b>Plausible</b> (paid), or Netlify's built-in analytics. Google Analytics works too, but in the UK and EU it normally means you need a cookie consent banner. The simpler tools usually don't.</p>
+<p>Better than page views: <b>count calls and form submissions</b>. That's the number the owner actually cares about.</p>
+`,
+quiz:{q:"For a local plumber, what's usually the single biggest win for getting found on Google?", a:["Adding 50 blog posts","A complete, claimed Google Business Profile with reviews","Using Next.js","Putting keywords in white text"], c:1, why:"Local searches show the map listing first. A complete Business Profile with reviews puts them in front of people searching nearby."}}
+]},
+
+{ id:"m4", title:"Ship it", blurb:"GitHub, hosting and a real domain. Your site goes live this module.", lessons:[
+
+{ id:"github", title:"Put it on GitHub", mins:12,
+video:[
+ {say:"Here's the path your site takes. It lives on your computer, gets pushed to GitHub, and a host picks it up from there and puts it on the internet.", show:{type:"flow", nodes:["Your computer","GitHub","Host<small>Netlify / Vercel / Cloudflare</small>","The internet"]}},
+ {say:"Install the GitHub command line tool, log in once, and create the repository with one command.", show:{type:"term", title:"Terminal", lines:[["cmd","gh auth login"],["ok","✓ Logged in as you"],["cmd","gh repo create paws-and-suds --private --source=. --push"],["ok","✓ Created repository you/paws-and-suds"],["ok","✓ Pushed commits"]]}},
+ {say:"After that you don't need to remember any git commands. Just ask Claude to commit and push.", show:{type:"chat", msgs:[["you","Commit and push the latest changes"],["cl","Committed \"Add booking form with spam protection\" and pushed to main."]]}},
+ {say:"GitHub is your backup, your history, and in the next lesson, your deploy button.", show:{type:"big", t:"Backup. History. <em>Deploy button.</em>", s:"All in one place"}}
+],
+body:`
+<ol class="steps">
+<li><b>Make a free account</b> at <a href="https://github.com" target="_blank" rel="noopener">github.com</a>.</li>
+<li><b>Install the GitHub CLI</b> (<code>gh</code>). Easiest way: ask Claude.
+<pre class="prompt"><code>Install the GitHub CLI for my operating system and tell me what to do next.</code></pre>
+Or follow the instructions at <a href="https://cli.github.com" target="_blank" rel="noopener">cli.github.com</a>.</li>
+<li><b>Log in</b> (choose GitHub.com, HTTPS, and log in with a web browser):
+<pre><code>gh auth login</code></pre></li>
+<li><b>Create the repo and push</b>, from inside your project folder:
+<pre><code>gh repo create paws-and-suds --private --source=. --push</code></pre></li>
+<li><b>From now on</b>, just say "commit and push" to Claude.</li>
+</ol>
+
+<h2>Private or public?</h2>
+<p>For client sites, <b>private</b>. There's nothing secret in a brochure site, but clients don't love finding their site's code on your public profile. For your own portfolio projects, public is fine and can help you get work.</p>
+
+<h2>Never commit secrets</h2>
+<p>API keys, passwords and payment keys must never go into git. Once pushed, assume they've leaked, even if you delete them later. The standard pattern:</p>
+<ul>
+<li>Secrets go in a file called <code>.env</code>.</li>
+<li><code>.env</code> is listed in <code>.gitignore</code>, so git ignores it.</li>
+<li>On your host, you paste the secrets into its "environment variables" settings.</li>
+</ul>
+<pre class="prompt"><code>Check this repo for anything that looks like a secret or API key,
+and make sure .env is in .gitignore.</code></pre>
+<div class="warn"><b>If you leak a key</b>Deleting the commit isn't enough. Go to the service that issued it, revoke the key, and make a new one. Do it straight away, because bots scan GitHub for leaked keys within minutes.</div>
+`,
+quiz:{q:"You accidentally pushed a Stripe secret key to GitHub. What's the right fix?", a:["Delete the file and push again","Make the repo private","Revoke the key in Stripe immediately and create a new one","Nothing. Nobody will notice."], c:2, why:"Once pushed, assume the key is compromised. Bots scan GitHub constantly. Only revoking it at the source makes it useless."}},
+
+{ id:"deploy", title:"Put it on the internet", mins:15,
+video:[
+ {say:"Three good free hosts for a site like this. Any of them is fine. If you're unsure, Netlify is the easiest to start with.", show:{type:"list", items:[["N","Netlify","drag-and-drop or Git · built-in forms"],["V","Vercel","great for Next.js · one command"],["C","Cloudflare Pages","fast · generous free tier"]]}},
+ {say:"The best setup connects your GitHub repository. Every time you push, the host rebuilds and the live site updates within a minute or so.", show:{type:"flow", nodes:["git push","Host notices","Builds the site","Live in ~1 min"]}},
+ {say:"If you just want it live in sixty seconds, Vercel's command line does it from inside your folder.", show:{type:"term", title:"Terminal", lines:[["cmd","npx vercel --prod"],["out","? Set up and deploy? yes"],["ok","✓ Production: https://paws-and-suds.vercel.app"]]}},
+ {say:"A live link beats a perfect site sitting on your laptop. Get it out there, then improve it.", show:{type:"big", t:"Live <em>beats</em> perfect.", s:"Ship today, improve tomorrow"}}
+],
+body:`
+<h2>Option A: Netlify connected to GitHub (recommended)</h2>
+<ol class="steps">
+<li>Sign up at <a href="https://www.netlify.com" target="_blank" rel="noopener">netlify.com</a> with your GitHub account.</li>
+<li><b>Add new site → Import an existing project → GitHub</b>, then pick your repo.</li>
+<li>For a plain HTML site, leave the build command empty and set the publish directory to <code>.</code> (or wherever index.html lives).</li>
+<li>Click <b>Deploy</b>. You'll get a link like <code>paws-and-suds.netlify.app</code>.</li>
+<li>From now on: change something, "commit and push", and the site updates itself.</li>
+</ol>
+
+<h2>Option B: the 60-second versions</h2>
+<ul>
+<li><b>Netlify Drop</b>: drag your project folder onto <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a>. Instant link, no git needed. Good for showing a demo quickly, bad for ongoing updates.</li>
+<li><b>Vercel CLI</b>: from inside the folder, run:
+<pre><code>npx vercel --prod</code></pre></li>
+</ul>
+
+<h2>Or let Claude walk you through it</h2>
+<pre class="prompt"><code>I want to deploy this site to Netlify from my GitHub repo so it updates
+every time I push. Walk me through it one step at a time, and wait for me
+to confirm each step. Do anything you can from the command line yourself.</code></pre>
+
+<h2>After it's live, check these</h2>
+<ul>
+<li>Open it on your actual phone, not just device mode.</li>
+<li>Submit the form and confirm the email arrives.</li>
+<li>Tap the phone number. Does it start a call?</li>
+<li>Send the link to a friend and watch them use it without helping. Where they hesitate is what you fix next.</li>
+<li>Run Lighthouse again on the live URL.</li>
+</ul>
+
+<div class="real"><b>The milestone</b>You now have a live website. Most people who "want to learn to build websites" never get this far. Send the link to someone today.</div>
+`,
+quiz:{q:"Why connect the host to your GitHub repo instead of dragging the folder in each time?", a:["It's required by law","Every push updates the live site automatically, with history and easy rollbacks","Dragging is more expensive","GitHub makes the site faster"], c:1, why:"Git-connected deploys mean 'commit and push' is your whole publishing process, and every version is kept if you need to roll back."}},
+
+{ id:"domain", title:"A real domain name", mins:12,
+video:[
+ {say:"A custom domain makes it real. For a small business it's usually around five to fifteen pounds a year.", show:{type:"big", t:"pawsandsuds<em>.co.uk</em>", s:"About £5–£15 a year"}},
+ {say:"The process: buy the domain, add it in your host's settings, copy the DNS records the host gives you into the registrar, then wait.", show:{type:"flow", nodes:["Buy domain","Add it in host","Copy DNS records","Wait (mins–hours)","HTTPS turns on"]}},
+ {say:"DNS is just the internet's phone book. You're adding a line that says: this name points to that server.", show:{type:"term", title:"DNS records", lines:[["out","TYPE    NAME   VALUE"],["cl","A       @      75.2.60.5"],["cl","CNAME   www    paws-and-suds.netlify.app"]]}},
+ {say:"One business rule you should never break: the client owns their domain. Always. Register it in their name, or in an account they control.", show:{type:"big", t:"The client owns <em>the domain</em>.", s:"Always. No exceptions."}}
+],
+body:`
+<ol class="steps">
+<li><b>Buy the domain</b> from a reputable registrar: Cloudflare Registrar (sells at cost), Porkbun, Namecheap, or for .co.uk, any of those or a UK registrar. Skip the add-ons they try to sell you at checkout.</li>
+<li><b>Add it to your host.</b> Netlify: Site configuration → Domain management → Add a domain. Vercel: Project → Settings → Domains.</li>
+<li><b>Copy the DNS records</b> the host shows you into the registrar's DNS settings. Usually an <code>A</code> record for the bare domain and a <code>CNAME</code> for <code>www</code>. Use the exact values your host gives you, not the examples on this page.</li>
+<li><b>Wait.</b> Often minutes, sometimes a few hours. Your host will tell you when it's verified.</li>
+<li><b>HTTPS</b> (the padlock) turns on automatically on all three hosts. Make sure it's set to redirect everything to HTTPS.</li>
+</ol>
+<p>Stuck? Paste exactly what you see into Claude:</p>
+<pre class="prompt"><code>My domain isn't working. Here's what my host says: [paste]. Here are the DNS
+records at my registrar: [paste or screenshot]. What's wrong, and what exactly
+should I change?</code></pre>
+
+<h2>The business side of domains</h2>
+<div class="warn"><b>Never hold a client's domain hostage</b>Register it in the <b>client's</b> name, ideally in their own registrar account with you added as a helper, or transfer it to them at handover. Developers who keep domains in their own accounts cause some of the ugliest disputes in this business. It's also an easy trust win: "You'll own everything: the domain, the code, the accounts."</div>
+<p>Also set up email on the domain if they want it (e.g. hello@pawsandsuds.co.uk through Google Workspace or Microsoft 365). It's a natural paid extra, and a branded email address makes a small business look more established.</p>
+`,
+quiz:{q:"Whose account should a client's domain be registered in?", a:["Yours, so they have to keep paying you","The client's, or one they control","Netlify's","It doesn't matter"], c:1, why:"It's their business identity. Keeping it builds trust, avoids disputes, and is simply the right thing to do."}}
+]},
+
+{ id:"m5", title:"Make money", blurb:"Pick one model, find clients, price it and get paid. This is the module that matters.", lessons:[
+
+{ id:"pick-model", title:"Pick one way to make money", mins:12,
+video:[
+ {say:"There are three realistic ways to make money from what you've learned. Pick one. Ignore the other two for ninety days.", show:{type:"big", t:"Pick <em>one</em>.", s:"Ignore the other two for 90 days"}},
+ {say:"Websites for local businesses: fastest cash. A small paid tool: slower, but it can grow. Content and affiliate sites: slowest, and riskier than they used to be.", show:{type:"list", items:[["A","Websites for local businesses","fastest to £"],["B","Small paid tool (micro-SaaS)","slower · can scale"],["C","Content / affiliate sites","slowest · riskiest now"]]}},
+ {say:"Rough months to your first hundred pounds, for a beginner putting in steady effort. A is far ahead.", show:{type:"bars", items:[["A · Local sites",1,"~1 month"],["B · Paid tool",4,"~4 months"],["C · Content",9,"~9+ months"]], max:10, foot:"Rough estimates. Your effort and luck will vary."}},
+ {say:"If you're starting out, start with A. It pays you while you learn, and your clients will tell you what tools to build later.", show:{type:"big", t:"Start with <em>A</em>.", s:"It pays you while you work out B"}}
+],
+body:`
+<div class="tbl"><table>
+<tr><th></th><th>A. Local business sites</th><th>B. Small paid tool</th><th>C. Content / affiliate</th></tr>
+<tr><td>How you earn</td><td>Fee per site + monthly care plan</td><td>Monthly subscriptions</td><td>Ads and affiliate commissions</td></tr>
+<tr><td>Speed to first £</td><td>Weeks</td><td>Months</td><td>Many months, or never</td></tr>
+<tr><td>What it needs from you</td><td>Talking to business owners</td><td>Finding a painful problem and marketing</td><td>Lots of genuinely useful content, patience</td></tr>
+<tr><td>Main risk</td><td>Rejection. Low prices if you undersell yourself.</td><td>Building something nobody pays for</td><td>Search and AI answer changes wiping out your traffic</td></tr>
+<tr><td>Scales?</td><td>Linearly. Your time is the limit. Care plans help.</td><td>Yes, if it works</td><td>Yes, if it works</td></tr>
+</table></div>
+
+<h2>Why A first</h2>
+<ul>
+<li><b>The demand already exists.</b> Lots of small businesses have no website or a terrible one.</li>
+<li><b>You get paid to practise.</b> Every client makes you better at building with Claude Code.</li>
+<li><b>It feeds B.</b> After ten clients you'll have heard the same complaint five times. ("I waste hours chasing no-shows.") That complaint is your paid tool idea, and those clients are your first customers.</li>
+</ul>
+
+<h2>If you pick B anyway</h2>
+<p>Fine, but follow one rule: <b>get five people to say they'd pay before you build</b>. Better still, get them to pay in advance. Then build the smallest version with Claude Code in a week or two, and take payments with a Stripe Payment Link (next lessons). Don't spend three months building something on your own.</p>
+
+<h2>The things to skip</h2>
+<ul>
+<li><b>"AI agency" with no niche.</b> "We do AI automation for businesses" means nothing to a plumber. Module 6 covers how to sell agents properly.</li>
+<li><b>Selling website templates.</b> Crowded, cheap, and now AI makes them for free.</li>
+<li><b>Faceless AI content channels.</b> Mostly a way for course sellers to make money from you.</li>
+</ul>
+
+<div class="real"><b>Decide now</b>Write your choice and a 90-day deadline somewhere you'll see it. "Model A. First paying client by [date]." Without a deadline it isn't a plan.</div>
+`,
+quiz:{q:"You want to build a paid tool (option B). What's the rule before you start building?", a:["Build all the features first, then market it","Get at least five people to say they'd pay, ideally paying upfront","Buy a domain and logo first","Post about it on social media for 3 months"], c:1, why:"The most common failure is building something nobody pays for. Checking demand first costs you days. Skipping it can cost you months."}},
+
+{ id:"local-clients", title:"Selling websites to local businesses", mins:25,
+video:[
+ {say:"The method that works best for beginners is demo-first. Find a business with a bad site, build them a free homepage demo in an hour, and send them the link.", show:{type:"flow", nodes:["Find businesses<small>good reviews, bad site</small>","Build a demo<small>~1 hour with Claude</small>","Send the link","Call or visit","Close"]}},
+ {say:"Expect most people to ignore you. These numbers are roughly what to expect. You get one client by doing the forty, not by perfecting the first message.", show:{type:"bars", items:[["Contacted",40,"40"],["Replied",8,"8"],["Had a call",3,"3"],["Paid",1,"1"]], max:40, foot:"An illustrative funnel. Your numbers will be different, so track your own."}},
+ {say:"Keep the message short and specific. Their name, something real you noticed, the demo link, and one easy question.", show:{type:"chat", msgs:[["you","Hi Dee, I'm a web designer in Leeds. Your Google reviews are brilliant, but your site doesn't show prices or let people book. I made a quick example of what it could look like: pawsandsuds-demo.netlify.app. Worth a 10-minute chat?"]]}},
+ {say:"Price it like a business. A small site, then a monthly care plan for hosting, updates and fixes. The care plan is where the steady money comes from.", show:{type:"list", items:[["£","Starter site","£400–£900"],["£","Care plan","£25–£60 / month"],["£","Extras","booking, email, extra pages"]]}},
+ {say:"Ten clients on a care plan is regular monthly income before you've built a single new site. That's the real business.", show:{type:"big", t:"Recurring revenue is <em>the business</em>.", s:"10 care plans × £40 = £400 every month"}}
+],
+body:`
+<h2>1. Build a lead list (1 hour)</h2>
+<p>Google Maps, your town, one trade at a time. Note businesses that have:</p>
+<ul>
+<li>20+ reviews with a good rating (they're doing well, so they can pay and they care about reputation)</li>
+<li>no website, a Facebook page as their "website", or a site that's broken, slow or ugly on a phone</li>
+</ul>
+<p>Put them in a simple spreadsheet: name, trade, phone, email, Instagram, what's wrong with their current site, status. Aim for 40. You'll automate this research with an agent in Module 6.</p>
+
+<h2>2. Build demos fast</h2>
+<p>Pick your best 5–10 leads and build a homepage demo for each. With Claude Code and a reusable brief, this takes 30–60 minutes each. Deploy each one to a free link (Netlify Drop is fine for demos).</p>
+<pre class="prompt"><code>Using the same structure and quality as the Paws & Suds site, build a homepage
+demo for [BUSINESS], a [TRADE] in [AREA]. Use their real details: [paste].
+Use their brand colour from their logo if I give you one; otherwise pick
+something that fits the trade. Mark photos as placeholders.
+Put a small "Demo made for [BUSINESS]" note in the footer.</code></pre>
+
+<h2>3. Reach out</h2>
+<p><b>Email or Instagram DM:</b></p>
+<pre class="prompt"><code>Hi [first name],
+
+I'm [your name], I build websites for local businesses in [town].
+
+Your reviews are great ([specific thing a reviewer said]), but your current
+site [specific problem: doesn't show prices / isn't mobile friendly / has no
+way to book].
+
+I put together a quick example of what it could look like:
+[demo link]
+
+No obligation at all. Would a 10-minute chat this week be useful?
+
+[your name]  [your phone]</code></pre>
+<p><b>In person</b> often works better for shops, cafés and salons. Go during a quiet hour, keep it to two minutes, show the demo on your phone, and leave a card or a note with the link.</p>
+<p><b>Follow up once</b>, about five days later. One follow-up roughly doubles replies. Three makes you annoying.</p>
+
+<h2>4. The call</h2>
+<p>Ask more than you talk. Good questions: "Where do most of your new customers come from?" "What do people ask you on the phone that a website could answer?" "What would make this worth it for you?" Then repeat their answer back as the reason for the site.</p>
+
+<h2>5. Pricing</h2>
+<div class="tbl"><table>
+<tr><th>Package</th><th>Includes</th><th>Typical UK price for a beginner</th></tr>
+<tr><td>Starter site</td><td>One page or up to 4 short pages, mobile, form, basic SEO, Google Business Profile check</td><td>£400–£900 ($500–$1,100)</td></tr>
+<tr><td>Care plan</td><td>Hosting, domain renewals, small text and price changes, monthly check, fixes</td><td>£25–£60/month</td></tr>
+<tr><td>Extras</td><td>Booking system setup, email on their domain, extra pages, photos</td><td>Quote each one</td></tr>
+</table></div>
+
+<h2>Objections you'll hear</h2>
+<div class="tbl"><table>
+<tr><th>They say</th><th>Real meaning</th><th>Try</th></tr>
+<tr><td>"My nephew does my website"</td><td>Loyalty, or they don't want to spend</td><td>"Totally fair. If he ever gets busy, you have my number." Leave it there.</td></tr>
+<tr><td>"I just use Facebook"</td><td>Doesn't see the point</td><td>"Lots of people search Google, not Facebook. This just catches them." Show them the demo on their own phone.</td></tr>
+<tr><td>"Too expensive"</td><td>Not convinced of the value</td><td>"How much is one new regular customer worth to you per year?" One extra client usually covers the site.</td></tr>
+<tr><td>"Can AI not just do this?"</td><td>They've heard the hype</td><td>"It helps me build faster, which is why I'm affordable. You're paying for it being done right, live, and looked after."</td></tr>
+</table></div>
+
+<div class="warn"><b>Calling it out</b>The most common reason people fail here isn't skill. It's sending five messages, getting no replies, and deciding "it doesn't work". Forty contacts is the minimum before you're allowed an opinion.</div>
+`,
+quiz:{q:"You've sent 6 outreach messages and had no replies. What's the right conclusion?", a:["This model doesn't work","Your demo sites are bad","You don't have enough data yet. Keep going to at least 40, and track replies.","Lower your price to £50"], c:2, why:"Six messages is noise. Reply rates are low for everyone. You need volume before you can tell whether something needs changing."}},
+
+{ id:"get-paid", title:"Getting paid without getting burned", mins:15,
+video:[
+ {say:"Here's how a clean project runs. Agree the scope in writing, take half up front, build, allow two rounds of changes, take the rest, then launch.", show:{type:"flow", nodes:["Agree scope","50% upfront","Build","2 rounds of changes","Final 50%","Go live"]}},
+ {say:"You don't need complicated tools. A Stripe payment link or an invoice, a one-page agreement, and a clear limit on revisions.", show:{type:"list", items:[["✓","Stripe Payment Link or invoice",""],["✓","One-page written agreement",""],["✓","Revision limit (e.g. 2 rounds)",""],["✓","Deadline for their content",""]], mark:"c"}},
+ {say:"The golden rule: the site goes live on their domain after the final payment, not before.", show:{type:"big", t:"Final payment, <em>then</em> launch.", s:"Not the other way round"}},
+ {say:"After launch, offer the care plan. Hosting, updates, small changes, a monthly check. This is what keeps the business going.", show:{type:"list", items:[["›","Hosting & domain renewals",""],["›","Up to 30 min of changes / month",""],["›","Monthly speed & form check",""],["›","Fix anything that breaks",""]]}}
+],
+body:`
+<h2>The one-page agreement</h2>
+<p>You don't need a lawyer for a £600 website, but you do need things in writing. Ask Claude to draft it, then read every line yourself:</p>
+<pre class="prompt"><code>Draft a plain-English, one-page website agreement between me and [client].
+Include: what's included (list), what's not included, price, 50% deposit before
+work starts and 50% before launch, two rounds of revisions, the client provides
+text/photos by [date], timeline, the client owns the domain and the finished
+site once paid in full, optional care plan at £[x]/month cancellable with 30 days'
+notice. Keep it friendly, not legalistic.</code></pre>
+<div class="note"><b>Not legal advice</b>A template like this is fine for small jobs. For bigger contracts, or if anything ever goes wrong, talk to someone qualified where you live.</div>
+
+<h2>Taking payment</h2>
+<ul>
+<li><b>Stripe Payment Links</b>: in the Stripe dashboard, create a product ("Website deposit – £300") and get a link to send. No code at all.</li>
+<li><b>Stripe Invoicing, or a free invoicing tool</b>: more professional for business clients.</li>
+<li><b>Stripe subscriptions</b> for care plans, so payments come in automatically every month.</li>
+<li><b>Bank transfer</b> is fine for small local clients. Just send a proper invoice.</li>
+</ul>
+<div class="warn"><b>Age and tax</b>Stripe and most payment processors require you to be 18. If you're younger, a parent or guardian needs to open and run the account. Once you're earning, you have tax responsibilities. In the UK the first £1,000 a year of trading income is covered by the trading allowance, and above that you'll need to register as self-employed with HMRC. Check the current rules for your country. They change.</div>
+
+<h2>Scope creep</h2>
+<p>"Could you just add a shop?" is how a £600 job turns into three unpaid weeks. Have a friendly answer ready:</p>
+<pre class="prompt"><code>Great idea. That's outside what we agreed, so I'll send you a separate quote.
+Want me to finish and launch the current site first?</code></pre>
+
+<h2>The care plan</h2>
+<p>Offer it at launch, when they're happiest. Spell out what's included (hosting, renewals, up to 30 minutes of changes a month, a monthly check that the form and site work) and what isn't (new pages, redesigns). With Claude Code, most monthly changes take you five minutes. That's why care plans are such good business. Just make sure you actually do the monthly check.</p>
+`,
+quiz:{q:"When should the site go live on the client's domain?", a:["As soon as it's built","After the final payment","Before the deposit, to show good faith","After they post a review"], c:1, why:"Launching before final payment gives away your leverage. The deposit covers the start, and the final payment releases the launch."}}
+]},
+
+{ id:"m6", title:"Agents", blurb:"What agents are, how to extend Claude Code with them, how to build your own, and how to sell them honestly.", lessons:[
+
+{ id:"agents-explained", title:"What an agent actually is", mins:10,
+video:[
+ {say:"An agent is a model running in a loop with tools. It has a goal, thinks about the next step, uses a tool, looks at what happened, and repeats until it's done.", show:{type:"flow", nodes:["Goal","Think","Use a tool","Look at result"], loop:"repeat until the goal is met"}},
+ {say:"Compare that with normal automation, like Zapier. Automation follows fixed steps you set up. An agent decides the steps itself. That's more flexible, and less predictable.", show:{type:"vs", l:"Automation (Zapier, Make)", li:["Fixed steps you design","Same every time","Cheap & reliable","Breaks on surprises"], r:"Agent", ri:["Decides its own steps","Handles messy input","Costs more per run","Can be wrong in new ways"]}},
+ {say:"Useful agents for small businesses look boring: researching leads, checking websites, drafting review replies, following up enquiries.", show:{type:"list", items:[["›","Lead researcher","finds & qualifies prospects"],["›","Site checker","tests forms, links, speed"],["›","Review reply drafter","owner approves each one"],["›","Enquiry follow-up","drafts replies within minutes"]]}},
+ {say:"Remember this formula. An agent is a model, plus tools, plus a loop, plus a goal.", show:{type:"big", t:"Model + tools + loop + <em>goal</em>", s:"That's all an agent is"}}
+],
+body:`
+<p>You've been using an agent this whole course. Claude Code <b>is</b> one: a model (Claude), tools (read file, edit file, run command), a loop (keep going until the job's done), and a goal (your prompt).</p>
+
+<h2>Agent vs automation: pick the boring one when you can</h2>
+<p>If a task always follows the same steps ("when a form is submitted, add a row to a spreadsheet and send an email"), <b>use normal automation</b>. Zapier, Make, n8n, or a short script. It's cheaper, faster and won't surprise you.</p>
+<p>Use an agent when the input is messy and the steps vary: "read this enquiry, work out what they want, check availability, and draft a reply in the owner's voice".</p>
+
+<h2>What agents are good at today</h2>
+<ul>
+<li>Research: find, read and summarise (business info, competitors, reviews)</li>
+<li>Drafting: emails, replies, descriptions, all checked by a human before sending</li>
+<li>Checking: websites, documents, data, against a checklist</li>
+<li>Code work: obviously</li>
+</ul>
+
+<h2>Where they still go wrong</h2>
+<ul>
+<li><b>Confidently wrong facts.</b> Always check anything going to a customer.</li>
+<li><b>Cost.</b> Every loop step uses tokens. A badly designed agent can rack up a bill.</li>
+<li><b>Doing too much.</b> An agent with permission to send emails <i>will</i> eventually send a wrong one.</li>
+</ul>
+<div class="real"><b>A rule worth keeping</b>Agents <b>draft</b>, humans <b>send</b>. At least until an agent has been right hundreds of times on that exact task. That one rule prevents most of the horror stories you'll hear.</div>
+`,
+quiz:{q:"A client wants every new form submission added to a spreadsheet and emailed to them. What should you use?", a:["A custom AI agent","Simple automation (e.g. Zapier, Make, Netlify notifications)","A team of subagents","Claude Code in a loop"], c:1, why:"Fixed, predictable steps are what automation is for. It's cheaper and more reliable. Save agents for messy, variable work."}},
+
+{ id:"subagents", title:"Subagents, skills and custom commands", mins:20,
+video:[
+ {say:"Inside Claude Code, you can create specialist helpers called subagents. The main Claude hands them a job, they work in their own separate context, and they report back a summary.", show:{type:"flow", nodes:["Main Claude","site-auditor","copy-editor","seo-checker"], loop:"each works separately, then reports back"}},
+ {say:"A subagent is just a text file in your project's dot-claude slash agents folder: a name, a description of when to use it, which tools it may use, and instructions.", show:{type:"term", title:".claude/agents/site-auditor.md", lines:[["out","---"],["cl","name: site-auditor"],["cl","description: Audits the site for broken links, missing alt text, slow images, mobile layout problems."],["cl","tools: Read, Grep, Glob, Bash"],["out","---"],["out","You are a strict website QA reviewer. Report problems as a checklist…"]]}},
+ {say:"Skills package a repeatable workflow. Write your new-client-site process once, then start it with a slash command whenever you need it.", show:{type:"term", title:"claude", lines:[["you","/new-client-site Bloom Florist, Chapel Allerton, Leeds"],["cl","Starting new client site workflow…"],["cl","1/5 Creating project from template"],["cl","2/5 Filling in business details"],["ok","✓ Demo ready to review"]]}},
+ {say:"The principle: anything you do more than twice, turn into a file.", show:{type:"big", t:"Do it twice? <em>Make it a file.</em>", s:"Subagents · skills · CLAUDE.md"}}
+],
+body:`
+<h2>Subagents: specialists with their own context</h2>
+<p>A subagent is a separate Claude with its own instructions, its own tool permissions, and a fresh context window. The main Claude hands it a task, and only the summary comes back. That keeps your main conversation clean.</p>
+<p>Create one with the <code>/agents</code> command (it walks you through it), or write the file yourself at <code>.claude/agents/site-auditor.md</code>:</p>
+<pre><code>---
+name: site-auditor
+description: Audits a website folder for broken links, missing alt text,
+  oversized images, missing meta tags and mobile layout problems. Use after
+  any significant change to a client site, and before every launch.
+tools: Read, Grep, Glob, Bash
+---
+You are a strict website QA reviewer for small business sites.
+
+Check:
+1. Every link and anchor points somewhere real.
+2. Every image has meaningful alt text and is under 200 KB.
+3. Title, meta description, Open Graph tags and favicon exist.
+4. Phone numbers are tel: links. Email addresses are mailto: links.
+5. Forms have labels, required fields and spam protection.
+6. Nothing in the CSS will obviously overflow at 375px wide.
+
+Report as a checklist: PASS / FAIL with file and line for each failure.
+Do not fix anything. Only report.</code></pre>
+<p>Use it like this: "Use the site-auditor agent on this project." Claude will also call it by itself when the <code>description</code> matches the job. That's why the description matters.</p>
+
+<h2>Skills: your workflow as a slash command</h2>
+<p>A skill is a folder with a <code>SKILL.md</code> file of instructions, and optionally templates and scripts. Put it in <code>.claude/skills/new-client-site/SKILL.md</code> and you can run it as <code>/new-client-site</code>.</p>
+<pre><code>---
+name: new-client-site
+description: Create a demo homepage for a new local business lead, from our
+  standard template, ready to deploy.
+---
+Given a business name, trade and town (and any details pasted in):
+
+1. Copy ./templates/starter into a new folder named after the business.
+2. Fill in name, services, prices, phone, hours and reviews.
+   Mark anything you had to guess with [CHECK].
+3. Pick a brand colour from any logo provided, otherwise one that suits the trade.
+4. Run the site-auditor agent and fix every FAIL.
+5. Commit, then list every [CHECK] item for me to confirm.</code></pre>
+<p>That turns your one-hour demo process into a ten-minute one, which is what makes the outreach volume in Module 5 realistic.</p>
+
+<h2>Which goes where?</h2>
+<div class="tbl"><table>
+<tr><th>Use</th><th>For</th></tr>
+<tr><td>CLAUDE.md</td><td>Facts and rules that always apply in this project</td></tr>
+<tr><td>Skill</td><td>A repeatable workflow you start on purpose (/new-client-site)</td></tr>
+<tr><td>Subagent</td><td>A specialist job that makes a lot of noise (audits, research) whose summary is all you need</td></tr>
+</table></div>
+<p>Put them in <code>~/.claude/</code> instead of the project's <code>.claude/</code> folder to use them across every project.</p>
+`,
+quiz:{q:"Why does a subagent's 'description' field matter so much?", a:["It's shown to customers","Claude reads it to decide when to use that subagent automatically","It sets the price","It's only decoration"], c:1, why:"The description is how the main Claude knows which specialist fits the job. Vague descriptions mean your subagent never gets called."}},
+
+{ id:"hooks-mcp", title:"Hooks and MCP: giving it eyes and hands", mins:18,
+video:[
+ {say:"MCP, the Model Context Protocol, is a standard way to plug extra tools into Claude: a web browser, GitHub, Stripe, your Google Drive, and many more.", show:{type:"flow", nodes:["Claude Code","MCP","Browser · GitHub · Stripe · Drive"]}},
+ {say:"One command adds a real browser that Claude can control. Now it can open your site, resize the window, and take screenshots by itself.", show:{type:"term", title:"Terminal", lines:[["cmd","claude mcp add playwright -- npx @playwright/mcp@latest"],["ok","Added stdio MCP server playwright"]]}},
+ {say:"So instead of you screenshotting every problem, you just ask it to look.", show:{type:"chat", msgs:[["you","Open the site at 375px wide, screenshot each section, and fix anything that overflows or looks cramped."],["cl","Found 2 issues: the price table overflows by 40px and the footer links overlap. Fixed both and re-checked."]]}},
+ {say:"Hooks run your own commands automatically at set moments, for example tidying up the code formatting every time Claude edits a file.", show:{type:"flow", nodes:["Claude edits a file","Hook runs","Formatter tidies code"], loop:"every time, no reminders needed"}}
+],
+body:`
+<h2>MCP: plugging in tools</h2>
+<p>MCP servers give Claude new abilities. The most useful one for website work is a real browser:</p>
+<pre><code>claude mcp add playwright -- npx @playwright/mcp@latest</code></pre>
+<p>Restart Claude Code, type <code>/mcp</code> to check it's connected, then:</p>
+<pre class="prompt"><code>Start a local server for this site. Use the browser to open it at 375px,
+768px and 1280px wide. Screenshot each, list layout problems, fix them,
+and check again.</code></pre>
+<p>Other MCP servers worth knowing about: GitHub (issues and pull requests), Stripe (products, payment links), Google Drive, Notion, and plenty more. Anthropic's docs and the official MCP registry list them.</p>
+<div class="warn"><b>Only add MCP servers you trust</b>An MCP server can read what Claude reads and do what it's allowed to do. Stick to official servers from the company that makes the product, or widely used open-source ones. Don't install a random server from a stranger's post.</div>
+
+<h2>Hooks: things that always happen</h2>
+<p>CLAUDE.md is a request ("please always do X"). A hook is a guarantee. It's a command that Claude Code itself runs at a set moment, like after every file edit or when Claude finishes a task. Set them up with the <code>/hooks</code> command, or in <code>.claude/settings.json</code>:</p>
+<pre><code>{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          { "type": "command", "command": "npx prettier --write . --log-level silent" }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+<p>That runs the Prettier formatter after every edit, so the code stays tidy without you asking. Other good uses: playing a sound when Claude finishes a long task, or blocking edits to certain files.</p>
+
+<div class="real"><b>Good rule of thumb</b>If you keep telling Claude to do something and it keeps forgetting, it shouldn't be a reminder in CLAUDE.md. It should be a hook.</div>
+`,
+quiz:{q:"What's the difference between a rule in CLAUDE.md and a hook?", a:["There's no difference","CLAUDE.md is guidance Claude tries to follow, while a hook is a command that always runs automatically","Hooks are only for Windows","CLAUDE.md costs money"], c:1, why:"Claude reads CLAUDE.md and usually follows it. A hook is run by the tool itself every time, whether Claude remembers or not."}},
+
+{ id:"build-agent", title:"Build your own agent", mins:30,
+video:[
+ {say:"The Claude Agent SDK gives you the same engine that powers Claude Code, inside your own program. Your goal, your tools, your rules.", show:{type:"big", t:"Same engine. <em>Your rules.</em>", s:"Claude Agent SDK · TypeScript or Python"}},
+ {say:"But start simpler. Claude Code has a headless mode: dash p runs a prompt with no chat window. That's already an agent you can schedule.", show:{type:"term", title:"Terminal", lines:[["cmd","claude -p \"Read leads.csv and draft an outreach email for each lead into emails/\" --allowedTools Read,Write,Glob"],["cl","Read 12 leads. Wrote 12 drafts to emails/."]]}},
+ {say:"When you outgrow that, install the SDK, set your API key, and write a few lines of code.", show:{type:"term", title:"agent.ts", lines:[["out","import { query } from \"@anthropic-ai/claude-agent-sdk\";"],["out",""],["out","for await (const msg of query({ prompt, options })) {"],["out","  if (msg.type === \"result\") console.log(msg.result);"],["out","}"]]}},
+ {say:"Here's the project for this lesson: a spreadsheet of leads goes in, and a folder of personalised email drafts comes out. You review them and send the good ones.", show:{type:"flow", nodes:["leads.csv","Your agent","emails/*.md drafts","You review & send"]}},
+ {say:"Remember the rule from earlier. The agent drafts. You send.", show:{type:"big", t:"Draft. <em>Don't send.</em>", s:"Keep a human on anything a customer sees"}}
+],
+body:`
+<p>Your first agent supports the sales process from Module 5: take a list of leads and draft a personal outreach email for each one.</p>
+
+<h2>Level 1: headless Claude Code (no code needed)</h2>
+<ol class="steps">
+<li>Make a folder <code>outreach-agent</code> with a <code>leads.csv</code>:
+<pre><code>name,trade,town,problem,review_quote
+Paws & Suds,dog groomer,Headingley,no prices or booking on site,"Dee was so gentle with our nervous rescue"
+Bloom,florist,Chapel Allerton,site not mobile friendly,"Best wedding flowers in Leeds"</code></pre></li>
+<li>Write the instructions once in <code>INSTRUCTIONS.md</code>: your outreach template from Module 5, your tone rules, and "never invent facts that aren't in the CSV".</li>
+<li>Run it:
+<pre><code>claude -p "Follow INSTRUCTIONS.md. Read leads.csv and write one draft email per lead to emails/&lt;name&gt;.md" --allowedTools "Read,Write,Glob"</code></pre></li>
+</ol>
+<p><code>-p</code> means "print mode": run the task and exit. <code>--allowedTools</code> limits what it can do. Here it can read and write files, but it can't run commands or send anything. This is already a real agent, and you can schedule it.</p>
+
+<h2>Level 2: the Claude Agent SDK</h2>
+<p>When you want your own program around it (a web app, a scheduled job, a custom tool), use the SDK. It runs on an <b>API key</b> from the Anthropic Console, billed per use. Set a monthly spending limit there first.</p>
+
+<h3>TypeScript</h3>
+<pre><code>npm init -y
+npm install @anthropic-ai/claude-agent-sdk
+export ANTHROPIC_API_KEY=your-key-here   # Windows PowerShell: $env:ANTHROPIC_API_KEY="your-key-here"</code></pre>
+<p><code>agent.mjs</code>:</p>
+<pre><code>import { query } from "@anthropic-ai/claude-agent-sdk";
+
+const prompt = \`Follow INSTRUCTIONS.md.
+Read leads.csv. For each lead, write a draft outreach email to emails/NAME.md.
+Never invent facts that are not in the CSV. Finish with a one-line summary.\`;
+
+for await (const message of query({
+  prompt,
+  options: {
+    allowedTools: ["Read", "Write", "Glob"],
+    permissionMode: "acceptEdits"
+  }
+})) {
+  if (message.type === "result") console.log(message.result);
+}</code></pre>
+<pre><code>node agent.mjs</code></pre>
+
+<h3>Python</h3>
+<pre><code>pip install claude-agent-sdk</code></pre>
+<pre><code>import asyncio
+from claude_agent_sdk import query, ClaudeAgentOptions
+
+PROMPT = """Follow INSTRUCTIONS.md.
+Read leads.csv. For each lead, write a draft outreach email to emails/NAME.md.
+Never invent facts that are not in the CSV."""
+
+async def main():
+    options = ClaudeAgentOptions(
+        allowed_tools=["Read", "Write", "Glob"],
+        permission_mode="acceptEdits",
+    )
+    async for message in query(prompt=PROMPT, options=options):
+        print(message)
+
+asyncio.run(main())</code></pre>
+
+<div class="note"><b>SDKs move fast</b>Function names and options do change between versions. If something here errors, ask Claude Code: "Check the current Claude Agent SDK docs and fix this script." The official docs at code.claude.com are the source of truth.</div>
+
+<h2>Make it better, one step at a time</h2>
+<ul>
+<li>Add the Playwright MCP server so it can actually <b>visit each lead's current website</b> and describe the problems itself.</li>
+<li>Have it score each lead 1–5 on how much they need a new site, and sort the list.</li>
+<li>Run it on a schedule (a cron job, or GitHub Actions) every Monday.</li>
+</ul>
+<div class="warn"><b>Rules for agents that touch the outside world</b>Draft, don't send. Limit tools to the minimum. Never give an agent your payment or email passwords. Log what it did. Watch the costs for the first few weeks.</div>
+`,
+quiz:{q:"What's the simplest way to run Claude as an agent on a schedule, without writing SDK code?", a:["Leave the chat window open","Headless mode: `claude -p \"...\"` with limited --allowedTools","Copy-paste into the web chat every day","You can't"], c:1, why:"Print mode runs one task and exits, so it can be scheduled like any other command. Limiting the tools keeps it safe."}},
+
+{ id:"sell-agents", title:"Selling agents without the hype", mins:15,
+video:[
+ {say:"Most AI agency pitches fail because they sell the technology. Business owners don't buy AI. They buy a problem going away.", show:{type:"vs", l:"Pitch that fails", li:["\"We automate your business with AI\"","\"Custom AI agents\"","£5k setup, vague results"], r:"Pitch that sells", ri:["\"Every missed enquiry gets a reply in 5 minutes\"","\"Every Google review answered, in your voice\"","£X a month, cancel anytime"]}},
+ {say:"The easiest buyers are your existing website clients. They already trust you, and you already know their business.", show:{type:"flow", nodes:["Website client","Hear a repeated complaint","Small agent fixes it","Add to care plan"]}},
+ {say:"Work out the value in hours saved. If something saves an owner three hours a week, that's a strong argument for a modest monthly fee.", show:{type:"bars", items:[["Review replies",1.5,"1.5 hrs/wk"],["Enquiry follow-up",3,"3 hrs/wk"],["Quote drafting",4,"4 hrs/wk"]], max:5, foot:"Illustrative: measure the real numbers with your client"}},
+ {say:"Sell the outcome. Mention AI last, if at all.", show:{type:"big", t:"Sell the outcome.", s:"Mention AI last."}}
+],
+body:`
+<p>Selling agents works the same way as selling websites: one specific problem, one type of customer, a price tied to value. The only difference is that the hype makes buyers more sceptical, so you need to be <b>more</b> concrete, not less.</p>
+
+<h2>Good first agent products</h2>
+<div class="tbl"><table>
+<tr><th>Product</th><th>What it does</th><th>Human step</th></tr>
+<tr><td>Review responder</td><td>Drafts replies to new Google reviews in the owner's voice</td><td>Owner taps approve</td></tr>
+<tr><td>Enquiry first-responder</td><td>Reads form or email enquiries, drafts a reply with prices and availability</td><td>Owner checks and sends, or auto-sends only the simple ones once it's proven</td></tr>
+<tr><td>Quote drafter</td><td>Turns a tradesperson's voice note or notes into a tidy written quote</td><td>Tradesperson checks the numbers</td></tr>
+<tr><td>Monthly site report</td><td>Checks the site, summarises enquiries and traffic, suggests one improvement</td><td>You read it before it goes out</td></tr>
+</table></div>
+
+<h2>Pricing</h2>
+<p>Charge monthly, as an add-on to the care plan, e.g. +£30–£100 a month depending on time saved. Your costs are the API usage (measure it during a trial month) plus your time. Make sure the price covers both with room to spare. A free trial month, with an honest review at the end, removes most of the risk for them.</p>
+
+<h2>Responsibilities you can't skip</h2>
+<ul>
+<li><b>Data protection.</b> You'll be handling customers' personal data (names, emails, messages). In the UK and EU that brings GDPR into play. At minimum: only collect what you need, keep it secure, tell the client which services process it, and delete it when you're done. If you're handling a lot of personal data, get proper advice.</li>
+<li><b>Accuracy.</b> The agent will sometimes be wrong. Your setup has to catch that before a customer sees it.</li>
+<li><b>Honesty.</b> If replies are AI-drafted, don't pretend otherwise if someone asks.</li>
+</ul>
+
+<div class="warn"><b>Calling it out</b>"I'll start an AI automation agency" with no clients, no niche and no finished project is the 2020s version of "I'll start a social media marketing agency". Build the website business first. Your agent offers will be ten times easier to sell to people who already pay you.</div>
+`,
+quiz:{q:"Who's the easiest first customer for an agent product?", a:["Large companies with AI budgets","Strangers on social media","Your existing website clients who already trust you","Other AI agencies"], c:2, why:"Trust is the hardest part of selling. Existing clients already have it, and you've already heard what wastes their time."}}
+]},
+
+{ id:"m7", title:"Finish line", blurb:"A 30-day plan to turn this into income, and a cheat sheet for everything you learned.", lessons:[
+
+{ id:"plan-30", title:"Your 30-day plan", mins:10,
+video:[
+ {say:"Here's the whole plan in four weeks. Build your skills, build demos, reach out, then follow up and close.", show:{type:"list", items:[["1","Week 1: Skills","Modules 1–4 · one live site"],["2","Week 2: Demos","5 demo sites · skill + subagent"],["3","Week 3: Outreach","40 contacts · track replies"],["4","Week 4: Follow up & close","calls · first deposit"]]}},
+ {say:"Your goal for day thirty is one paying client, or forty real conversations. Both count as success. Either one teaches you what to do next.", show:{type:"big", t:"Day 30: <em>1 client</em> or 40 conversations.", s:"Both count. Zero of both doesn't."}},
+ {say:"That's the course. Now close this tab and go and build something.", show:{type:"big", t:"Now go <em>build it</em>.", s:"Build, Ship, Get Paid"}}
+],
+body:`
+<p>Based on 5–10 hours a week. Tick these off in your own notes, not just in your head.</p>
+
+<h2>Week 1: skills</h2>
+<ul>
+<li>Claude Code installed, git and GitHub set up.</li>
+<li>Your practice site for a real local business: built, deployed, and checked on a real phone.</li>
+<li>A CLAUDE.md for it that you actually edited.</li>
+</ul>
+
+<h2>Week 2: your system</h2>
+<ul>
+<li>A lead list of 40 local businesses (good reviews, bad or no site).</li>
+<li>The <code>/new-client-site</code> skill and <code>site-auditor</code> subagent from Module 6 set up.</li>
+<li>Five demo sites deployed to free links.</li>
+<li>A one-page agreement template and a Stripe account ready (or a parent's, if you're under 18).</li>
+</ul>
+
+<h2>Week 3: outreach</h2>
+<ul>
+<li>Contact all 40: emails, DMs, and at least 5 in person.</li>
+<li>Track it in a spreadsheet: contacted, replied, call booked, result.</li>
+<li>Follow up once with everyone after about 5 days.</li>
+</ul>
+
+<h2>Week 4: close and deliver</h2>
+<ul>
+<li>Calls with everyone who replied. Ask questions, listen, quote.</li>
+<li>Take a deposit. Build. Launch after the final payment. Offer the care plan.</li>
+<li>Ask your first client for a review and a referral.</li>
+</ul>
+
+<h2>If you hit day 30 with no client</h2>
+<p>Look at your numbers before you change anything:</p>
+<div class="tbl"><table>
+<tr><th>What happened</th><th>Likely problem</th><th>Fix</th></tr>
+<tr><td>Fewer than 40 contacted</td><td>Not enough volume</td><td>Do the 40. There's nothing else to diagnose yet.</td></tr>
+<tr><td>40 contacted, almost no replies</td><td>Message or targeting</td><td>Make messages more specific. Try in person. Try a different trade.</td></tr>
+<tr><td>Replies but no calls</td><td>Unclear next step</td><td>Suggest a specific time. Make the call feel small: "10 minutes".</td></tr>
+<tr><td>Calls but no sales</td><td>Price, trust or value</td><td>Ask them directly what held them back. Offer a smaller first step.</td></tr>
+</table></div>
+
+<div class="real"><b>Last word</b>Claude Code made you fast. Nothing is going to make you consistent except you. The people who make this work aren't the best prompters. They're the ones who sent message number 41.</div>
+`,
+quiz:{q:"It's day 30, you contacted 15 businesses, and you have no clients. What's the honest diagnosis?", a:["The model doesn't work","You need a better AI model","You haven't done enough volume yet to know anything","Your website skills are too weak"], c:2, why:"Fifteen contacts isn't enough data. Get to 40 before you change your message, your niche or your plan."}},
+
+{ id:"cheatsheet", title:"Cheat sheet and glossary", mins:5,
+video:null,
+body:`
+<p>Everything from the course on one page. Bookmark this lesson.</p>
+
+<h2>Claude Code commands and keys</h2>
+<div class="tbl"><table>
+<tr><th>Command / key</th><th>What it does</th></tr>
+<tr><td><code>claude</code></td><td>Start Claude Code in the current folder</td></tr>
+<tr><td><code>claude -p "task"</code></td><td>Run one task with no chat (headless / scripting)</td></tr>
+<tr><td><code>claude -c</code></td><td>Continue your most recent conversation</td></tr>
+<tr><td><code>Shift + Tab</code></td><td>Cycle modes: default → accept edits → plan</td></tr>
+<tr><td><code>Esc</code></td><td>Stop Claude mid-task</td></tr>
+<tr><td><code>Esc Esc</code> / <code>/rewind</code></td><td>Go back to an earlier point</td></tr>
+<tr><td><code>/init</code></td><td>Create a starter CLAUDE.md</td></tr>
+<tr><td><code>/clear</code></td><td>Fresh conversation (files untouched)</td></tr>
+<tr><td><code>/compact</code></td><td>Summarise a long conversation</td></tr>
+<tr><td><code>/agents</code></td><td>Create and manage subagents</td></tr>
+<tr><td><code>/mcp</code></td><td>See connected MCP servers</td></tr>
+<tr><td><code>/hooks</code></td><td>Set up hooks</td></tr>
+<tr><td><code>/help</code></td><td>Everything else</td></tr>
+<tr><td><code>@file</code></td><td>Point Claude at a specific file</td></tr>
+<tr><td><code>#</code> at start of message</td><td>Add a quick memory to CLAUDE.md</td></tr>
+</table></div>
+
+<h2>Prompts worth keeping</h2>
+<pre class="prompt"><code>Before you change anything, explain your plan in 5 bullet points and wait.</code></pre>
+<pre class="prompt"><code>Explain what you just changed and why, like I'm new to this.</code></pre>
+<pre class="prompt"><code>That didn't work. Throw away all changes since the last commit.</code></pre>
+<pre class="prompt"><code>Check it at 375px and 1280px wide and list anything you're unsure about.</code></pre>
+<pre class="prompt"><code>Commit this with a clear message and push.</code></pre>
+
+<h2>Glossary</h2>
+<div class="tbl"><table>
+<tr><th>Term</th><th>Plain English</th></tr>
+<tr><td>Agent</td><td>A model in a loop with tools, working towards a goal</td></tr>
+<tr><td>API key</td><td>A password that lets your code use a paid service. Never commit it.</td></tr>
+<tr><td>CLAUDE.md</td><td>Project memory file Claude reads at the start of every session</td></tr>
+<tr><td>Commit</td><td>A saved snapshot of your project in git</td></tr>
+<tr><td>Context window</td><td>How much Claude can "hold in mind" at once. Long sessions fill it up.</td></tr>
+<tr><td>Deploy</td><td>Put your site on the internet</td></tr>
+<tr><td>DNS</td><td>The internet's phone book: maps a domain name to a server</td></tr>
+<tr><td>Hook</td><td>A command Claude Code runs automatically at a set moment</td></tr>
+<tr><td>MCP</td><td>Model Context Protocol: a standard way to plug tools into Claude</td></tr>
+<tr><td>Repo</td><td>A project folder tracked by git, often stored on GitHub</td></tr>
+<tr><td>Scope creep</td><td>A job quietly growing beyond what was agreed and paid for</td></tr>
+<tr><td>Skill</td><td>A packaged workflow Claude can run, often as a /command</td></tr>
+<tr><td>Static site</td><td>Plain files (HTML, CSS, images) with no server code. Cheap and fast.</td></tr>
+<tr><td>Subagent</td><td>A specialist Claude with its own instructions and context</td></tr>
+<tr><td>Token</td><td>The unit AI usage is measured and billed in, roughly ¾ of a word</td></tr>
+</table></div>
+
+<h2>Where to go next</h2>
+<ul>
+<li>Official Claude Code docs: <a href="https://code.claude.com/docs" target="_blank" rel="noopener">code.claude.com/docs</a></li>
+<li>Anthropic's courses: <a href="https://anthropic.skilljar.com" target="_blank" rel="noopener">anthropic.skilljar.com</a></li>
+<li>MDN Web Docs for HTML and CSS: <a href="https://developer.mozilla.org" target="_blank" rel="noopener">developer.mozilla.org</a></li>
+</ul>
+`,
+quiz:null}
+]}
+];
+
+/* ============================================================
+   APP
+   ============================================================ */
+const LESSONS = []; const BY_ID = {};
+COURSE.forEach((m, mi) => m.lessons.forEach(l => { l.module = m; l.mi = mi; l.idx = LESSONS.length; LESSONS.push(l); BY_ID[l.id] = l; }));
+
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+let done = new Set(store.get("bsgp-done", []));
+let voiceOn = store.get("bsgp-voice", true);
+const hasSpeech = typeof window.speechSynthesis !== "undefined" && typeof window.SpeechSynthesisUtterance !== "undefined";
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function saveDone(){ store.set("bsgp-done", [...done]); updateProgress(); renderSide(); }
+function updateProgress(){
+  const n = LESSONS.filter(l => done.has(l.id)).length;
+  document.getElementById("meterFill").style.width = (n / LESSONS.length * 100) + "%";
+  document.getElementById("meterTxt").textContent = n + "/" + LESSONS.length;
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function renderSide(){
+  const cur = location.hash.slice(1);
+  let h = `<a class="home-link ${!BY_ID[cur] ? "on" : ""}" href="#home"><span class="tick" style="border:0">⌂</span>Course home</a>`;
+  COURSE.forEach((m, mi) => {
+    h += `<h4>${mi}. ${esc(m.title)}</h4>`;
+    m.lessons.forEach(l => {
+      h += `<a href="#${l.id}" class="${cur === l.id ? "on" : ""} ${done.has(l.id) ? "done" : ""}"><span class="tick">✓</span><span>${esc(l.title)}</span></a>`;
+    });
+  });
+  document.getElementById("side").innerHTML = h;
+}
+
+function firstUnfinished(){ return LESSONS.find(l => !done.has(l.id)) || LESSONS[0]; }
+
+function renderHome(){
+  const n = LESSONS.filter(l => done.has(l.id)).length;
+  const next = firstUnfinished();
+  const totalMins = LESSONS.reduce((a, l) => a + l.mins, 0);
+  let h = `<div class="col"><section class="hero-home">
+    <div class="eyebrow">A hands-on course · Claude Code</div>
+    <h1>Build a website. Ship it. <em>Get paid.</em> Then build agents.</h1>
+    <p class="lede">A step-by-step course for complete beginners: install Claude Code, build and launch a real website, find a paying client, and write your own AI agent. Honest about the money and the hard parts.</p>
+    <div class="cta-row">
+      <a class="btn" href="#${next.id}">${n === 0 ? "Start the course" : "Continue: " + esc(next.title)}</a>
+      <a class="btn ghost" href="#cheatsheet">Cheat sheet</a>
+    </div>
+    <div class="home-stats">
+      <div><b>${COURSE.length}</b>modules</div>
+      <div><b>${LESSONS.length}</b>lessons</div>
+      <div><b>${LESSONS.filter(l => l.video).length}</b>explainer videos</div>
+      <div><b>~${Math.round(totalMins / 60)} hrs</b>of hands-on work</div>
+      <div><b>${n}/${LESSONS.length}</b>you've completed</div>
+    </div>
+  </section><div class="mods">`;
+  COURSE.forEach((m, mi) => {
+    h += `<section class="mod"><div class="num">${mi}</div><div><h3>${esc(m.title)}</h3><p>${esc(m.blurb)}</p></div><ul>`;
+    m.lessons.forEach(l => {
+      h += `<li class="${done.has(l.id) ? "done" : ""}"><a href="#${l.id}"><span class="tick">✓</span>${esc(l.title)}<span class="mins">${l.mins} min</span></a></li>`;
+    });
+    h += `</ul></section>`;
+  });
+  h += `</div></div>`;
+  document.getElementById("main").innerHTML = h;
+}
+
+/* ---------- scene builders ---------- */
+function sceneHTML(s){
+  switch(s.type){
+    case "big": return `<div class="v-big"><div class="t r" style="--d:0">${s.t}</div>${s.s ? `<div class="s r" style="--d:1">${esc(s.s)}</div>` : ""}</div>`;
+    case "term": return `<div class="v-term r" style="--d:0"><div class="bar"><i></i><i></i><i></i><span>${esc(s.title || "Terminal")}</span></div><div class="body">${
+      s.lines.map(([k, t]) => `<div class="tl tl-${k}" data-k="${k}" data-text="${esc(t)}">${esc(t) || "&nbsp;"}</div>`).join("")}</div></div>`;
+    case "flow": {
+      const nodes = s.nodes.map((n, i) => `<div class="n r" style="--d:${i}">${n}</div>`).join(`<div class="a">→</div>`);
+      return `<div class="v-flowwrap"><div class="v-flow">${nodes}</div>${s.loop ? `<div class="loop r" style="--d:${s.nodes.length}">↻ ${esc(s.loop)}</div>` : ""}</div>`;
+    }
+    case "list": return `<div class="v-list">${s.items.map((it, i) => `<div class="it r" style="--d:${i}"><span class="mk ${s.mark || ""}">${esc(it[0])}</span><span>${esc(it[1])}</span>${it[2] ? `<small>${esc(it[2])}</small>` : ""}</div>`).join("")}</div>`;
+    case "vs": return `<div class="v-vs"><div class="col r" style="--d:0"><h5>${esc(s.l)}</h5>${s.li.map(x => `<div>✕ ${esc(x)}</div>`).join("")}</div><div class="col g r" style="--d:1.5"><h5>${esc(s.r)}</h5>${s.ri.map(x => `<div>✓ ${esc(x)}</div>`).join("")}</div></div>`;
+    case "chat": return `<div class="v-chat">${s.msgs.map(([w, t], i) => `<div class="m ${w} r" style="--d:${i * 1.6}"><span class="who">${w === "you" ? "You" : "Claude"}</span>${esc(t)}</div>`).join("")}</div>`;
+    case "bars": return `<div class="v-bars">${s.items.map(([lab, v, txt], i) => `<div class="row r" style="--d:${i}"><span>${esc(lab)}</span><div class="track"><div class="fill" style="--w:${Math.max(8, v / s.max * 100)}%; --d:${i}">${esc(txt)}</div></div></div>`).join("")}${s.foot ? `<div class="foot r" style="--d:${s.items.length}">${esc(s.foot)}</div>` : ""}</div>`;
+    case "browser": {
+      const B = {nav:`<div class="wb nav r"><span>Logo</span><span>Services · Reviews · Book</span></div>`,
+        hero:`<div class="wb hero r">Big friendly headline<b>Book now</b></div>`,
+        cards:`<div class="wb cards r"><div>Service £</div><div>Service £</div><div>Service £</div></div>`,
+        quote:`<div class="wb quote r">“Brilliant with our nervous rescue dog” ★★★★★</div>`,
+        form:`<div class="wb form r">Booking form</div>`,
+        foot:`<div class="wb foot r">Hours · Address · Phone</div>`};
+      return `<div class="v-browser"><div class="url"><i></i><i></i><i></i><span>${esc(s.url)}</span></div><div class="pg">${s.blocks.map((b, i) => B[b].replace('class="wb', `style="--d:${i}" class="wb`)).join("")}</div></div>`;
+    }
+  }
+  return "";
+}
+
+const ICON = {
+  play:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+  prev:'<svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
+  next:'<svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg>',
+  replay:'<svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>',
+  voice:'<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>'
+};
+
+let activePlayer = null;
+function Player(root, scenes){
+  this.root = root; this.scenes = scenes; this.i = 0; this.playing = false; this.timers = []; this.token = 0;
+  root.innerHTML = `<div class="player" role="region" aria-label="Explainer video">
+    <div class="stage"><div class="scene"></div><button class="bigplay" type="button">${ICON.play}<span>Play explainer</span></button></div>
+    <div class="caption" aria-live="polite"></div>
+    <div class="ctrls">
+      <button type="button" class="b-prev" aria-label="Previous scene">${ICON.prev}</button>
+      <button type="button" class="b-play" aria-label="Play">${ICON.play}</button>
+      <button type="button" class="b-next" aria-label="Next scene">${ICON.next}</button>
+      <div class="segs">${scenes.map((_, k) => `<button type="button" aria-label="Scene ${k + 1}"></button>`).join("")}</div>
+      <span class="scene-n"></span>
+      ${hasSpeech ? `<button type="button" class="b-voice" aria-label="Narration" aria-pressed="${voiceOn}" title="Read aloud">${ICON.voice}</button>` : ""}
+    </div></div>`;
+  this.stage = root.querySelector(".stage"); this.sceneEl = root.querySelector(".scene");
+  this.cap = root.querySelector(".caption"); this.playBtn = root.querySelector(".b-play");
+  root.querySelector(".bigplay").onclick = () => this.play();
+  this.playBtn.onclick = () => this.playing ? this.pause() : (this.ended ? (this.i = 0, this.play()) : this.play());
+  root.querySelector(".b-prev").onclick = () => this.go(this.i - 1);
+  root.querySelector(".b-next").onclick = () => this.go(this.i + 1);
+  root.querySelectorAll(".segs button").forEach((b, k) => b.onclick = () => this.go(k));
+  const vb = root.querySelector(".b-voice");
+  if (vb) vb.onclick = () => { voiceOn = !voiceOn; store.set("bsgp-voice", voiceOn); vb.setAttribute("aria-pressed", voiceOn); if (!voiceOn) this.hush(); else if (this.playing) this.show(this.i); };
+  this.show(0, false);
+}
+Player.prototype.clear = function(){ this.timers.forEach(clearTimeout); this.timers = []; this.token++; this.hush(); };
+Player.prototype.hush = function(){ if (hasSpeech) try{ speechSynthesis.cancel(); }catch(e){} };
+Player.prototype.later = function(fn, ms){ const t = this.token; this.timers.push(setTimeout(() => { if (t === this.token) fn(); }, ms)); };
+Player.prototype.show = function(i, animate){
+  this.clear();
+  this.i = Math.max(0, Math.min(this.scenes.length - 1, i));
+  this.ended = false;
+  const sc = this.scenes[this.i];
+  const anim = animate && !reduceMotion;
+  this.sceneEl.className = "scene" + (anim ? " anim" : "");
+  this.sceneEl.innerHTML = sceneHTML(sc.show);
+  this.cap.textContent = sc.say;
+  this.root.querySelectorAll(".segs button").forEach((b, k) => b.className = k < this.i ? "past" : k === this.i ? "cur" : "");
+  this.root.querySelector(".scene-n").textContent = `Scene ${this.i + 1} of ${this.scenes.length}`;
+  this.playBtn.innerHTML = this.playing ? ICON.pause : ICON.play;
+  this.playBtn.setAttribute("aria-label", this.playing ? "Pause" : "Play");
+  let typeMs = 0;
+  if (anim && sc.show.type === "term") typeMs = this.typeTerm();
+  if (!this.playing) return;
+  const words = sc.say.split(/\s+/).length;
+  const readMs = Math.max(4200, words * 360) + typeMs * 0.3;
+  if (voiceOn && hasSpeech){
+    try{
+      const u = new SpeechSynthesisUtterance(sc.say); u.rate = 1.02; u.pitch = 1;
+      const tok = this.token; let finished = false;
+      const nextUp = () => { if (finished || tok !== this.token) return; finished = true; this.later(() => this.advance(), 700); };
+      const started = Date.now(); u.onend = nextUp; u.onerror = () => { if (tok !== this.token || finished) return; finished = true; this.later(() => this.advance(), Math.max(700, readMs - (Date.now() - started))); };
+      speechSynthesis.speak(u);
+      this.later(nextUp, readMs * 1.9 + 2500);
+    }catch(e){ this.later(() => this.advance(), readMs); }
+  } else this.later(() => this.advance(), readMs);
+};
+Player.prototype.typeTerm = function(){
+  const lines = [...this.sceneEl.querySelectorAll(".tl")];
+  lines.forEach(l => { l.classList.add("hide"); });
+  let t = 450;
+  lines.forEach(l => {
+    const k = l.dataset.k, text = l.dataset.text;
+    const typed = (k === "cmd" || k === "you");
+    this.later(() => { l.classList.remove("hide"); if (typed) { l.textContent = ""; l.classList.add("cursor"); } }, t);
+    if (typed){
+      const step = Math.max(14, Math.min(40, 1400 / Math.max(1, text.length)));
+      for (let c = 1; c <= text.length; c++) this.later(() => { l.textContent = text.slice(0, c); }, t + c * step);
+      t += text.length * step + 250;
+      this.later(() => l.classList.remove("cursor"), t);
+    } else t += 420;
+  });
+  return t;
+};
+Player.prototype.advance = function(){
+  if (this.i < this.scenes.length - 1) this.show(this.i + 1, true);
+  else { this.playing = false; this.ended = true; this.playBtn.innerHTML = ICON.replay; this.playBtn.setAttribute("aria-label", "Replay"); }
+};
+Player.prototype.play = function(){ this.stage.classList.add("started"); this.playing = true; this.show(this.i, true); };
+Player.prototype.pause = function(){ this.playing = false; this.clear(); this.playBtn.innerHTML = ICON.play; this.playBtn.setAttribute("aria-label", "Play"); };
+Player.prototype.go = function(i){ this.stage.classList.add("started"); this.show(i, true); };
+Player.prototype.destroy = function(){ this.playing = false; this.clear(); };
+
+/* ---------- lesson view ---------- */
+function renderLesson(l){
+  const prev = LESSONS[l.idx - 1], next = LESSONS[l.idx + 1];
+  const isDone = done.has(l.id);
+  let h = `<article class="col">
+    <div class="crumb"><span class="pill">Module ${l.mi}</span><span class="meta">${esc(l.module.title)} · Lesson ${l.idx + 1} of ${LESSONS.length} · ${l.mins} min</span></div>
+    <h1>${esc(l.title)}</h1>
+    ${l.video ? `<div id="playerMount"></div>` : ""}
+    <div class="body">${l.body}</div>`;
+  if (l.quiz){
+    h += `<section class="quiz" aria-labelledby="qz"><div class="eyebrow">Checkpoint</div><h3 id="qz">Check you've got it</h3>
+      <div class="q">${esc(l.quiz.q)}</div><div class="opts">${l.quiz.a.map((a, k) => `<button type="button" class="opt" data-k="${k}">${esc(a)}</button>`).join("")}</div><div class="why" hidden></div></section>`;
+  }
+  h += `<nav class="lesson-nav" aria-label="Lesson navigation">
+    ${prev ? `<a href="#${prev.id}"><small>← Previous</small>${esc(prev.title)}</a>` : `<a href="#home"><small>← Back</small>Course home</a>`}
+    <button type="button" class="done-btn ${isDone ? "is-done" : ""}" id="doneBtn">${isDone ? "✓ Completed" + (next ? " · Next lesson →" : "") : (next ? "Mark complete & continue →" : "Mark complete · finish course")}</button>
+    ${next ? `<a class="next" href="#${next.id}"><small>Next →</small>${esc(next.title)}</a>` : `<a class="next" href="#home"><small>Done →</small>Course home</a>`}
+  </nav></article>`;
+  const main = document.getElementById("main");
+  main.innerHTML = h;
+
+  if (l.video) activePlayer = new Player(document.getElementById("playerMount"), l.video);
+
+  main.querySelectorAll(".body pre").forEach(pre => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "copy"; b.textContent = "Copy";
+    b.onclick = () => {
+      const txt = pre.querySelector("code").innerText;
+      const ok = () => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1500); };
+      const fallback = () => { const r = document.createRange(); r.selectNodeContents(pre.querySelector("code")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "Selected: press Ctrl+C"; setTimeout(() => b.textContent = "Copy", 2500); };
+      try{ navigator.clipboard.writeText(txt).then(ok, fallback); }catch(e){ fallback(); }
+    };
+    pre.appendChild(b);
+  });
+
+  if (l.quiz){
+    const why = main.querySelector(".why");
+    main.querySelectorAll(".opt").forEach(btn => btn.onclick = () => {
+      const k = +btn.dataset.k, right = k === l.quiz.c;
+      main.querySelectorAll(".opt").forEach(o => o.classList.remove("right", "wrong"));
+      btn.classList.add(right ? "right" : "wrong");
+      if (right) main.querySelector(`.opt[data-k="${l.quiz.c}"]`).classList.add("right");
+      why.hidden = false;
+      why.innerHTML = right ? `<b style="color:var(--ok)">Right.</b> ${esc(l.quiz.why)}` : `<b style="color:var(--bad)">Not quite.</b> Have another go, or re-read the section it's about.`;
+    });
+  }
+
+  document.getElementById("doneBtn").onclick = () => {
+    done.add(l.id); saveDone();
+    location.hash = next ? next.id : "home";
+  };
+}
+
+function route(){
+  if (activePlayer){ activePlayer.destroy(); activePlayer = null; }
+  const id = location.hash.slice(1);
+  if (BY_ID[id]) renderLesson(BY_ID[id]); else renderHome();
+  renderSide(); updateProgress();
+  document.body.classList.remove("nav-open");
+  document.getElementById("menuBtn").setAttribute("aria-expanded", "false");
+  window.scrollTo(0, 0);
+}
+
+document.getElementById("menuBtn").onclick = () => {
+  const open = document.body.classList.toggle("nav-open");
+  document.getElementById("menuBtn").setAttribute("aria-expanded", open);
+};
+document.getElementById("scrim").onclick = () => document.body.classList.remove("nav-open");
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,textarea")) return;
+  if (e.key === "Escape") document.body.classList.remove("nav-open");
+  if (!activePlayer) return;
+  if (e.key === "k" || (e.key === " " && e.target === document.body)){ e.preventDefault(); activePlayer.playing ? activePlayer.pause() : activePlayer.play(); }
+});
+window.addEventListener("hashchange", route);
+route();
+</script>
