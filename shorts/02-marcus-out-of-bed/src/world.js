@@ -54,19 +54,33 @@ export async function buildWorld() {
   scene.add(trees);
 
   // ----- the camp -----
-  const tentGeo = (() => { // ridge tent 2.4 wide, 3.0 long, 2.0 high, door on +z
-    const w = 1.2, l = 1.5, h = 2.0, P = [], UV = [];
-    const tri = (a, b, c, ua, ub, uc) => { P.push(...a, ...b, ...c); UV.push(...ua, ...ub, ...uc); };
-    const quad = (a, b, c, d) => { tri(a, b, c, [0, 0], [2, 0], [2, 1.4]); tri(a, c, d, [0, 0], [2, 1.4], [0, 1.4]); };
-    quad([-w, 0, l], [-w, 0, -l], [0, h, -l], [0, h, l]); quad([w, 0, -l], [w, 0, l], [0, h, l], [0, h, -l]);
-    tri([-w, 0, -l], [w, 0, -l], [0, h, -l], [0, 0], [1.5, 0], [.75, 1.2]); tri([-w, 0, l], [0, h, l], [w, 0, l], [0, 0], [.75, 1.2], [1.5, 0]);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.computeVertexNormals(); return g;
+  const tentGeo = (() => { // leather ridge tent ~2.4 x 3.0 x 2.0: sagging ridge, walls bowed by the wind, flared hem
+    const w = 1.2, l = 1.5, h = 2.0, nx = 10, nz = 14, P = [], UV = [], I = [];
+    const side = sgn => { const base = P.length / 3;
+      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / nz, z = lerp(-l, l, v);
+        const sag = .09 * Math.sin(Math.PI * v), bow = .06 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v), flare = .1 * Math.pow(1 - u, 3);
+        P.push(sgn * (w * (1 - u) + flare - bow * .7), lerp(0, h - sag, u) - bow * .4, z); UV.push(v * 2, u * 1.4); }
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a0 = base + j * (nx + 1) + i, b0 = a0 + 1, c0 = a0 + nx + 1, d0 = c0 + 1; if (sgn > 0) I.push(a0, c0, b0, b0, c0, d0); else I.push(a0, b0, c0, b0, d0, c0); } };
+    side(1); side(-1);
+    const gable = (z, door) => { const base = P.length / 3; P.push(-w - .1, 0, z, w + .1, 0, z, 0, h, z); UV.push(0, 0, 1.5, 0, .75, 1.2);
+      if (door) { P.push(-.35, 0, z + .01 * Math.sign(z), .35, 0, z + .01 * Math.sign(z), 0, 1.55, z + .01 * Math.sign(z)); UV.push(0, 0, 0, 0, 0, 0); }
+      if (z > 0) I.push(base, base + 1, base + 2); else I.push(base, base + 2, base + 1); };
+    gable(-l, false); gable(l, false);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals(); return g;
   })();
+  const doorGeo = new THREE.BufferGeometry(); doorGeo.setAttribute('position', new THREE.Float32BufferAttribute([-.42, 0, 1.52, .42, 0, 1.52, 0, 1.5, 1.52], 3)); doorGeo.computeVertexNormals();
   const tentPos = []; { const r = rng(5); for (let z = -36; z <= 26; z += 6.5) for (let x = -46; x <= 46; x += 4.6) { if (Math.abs(x) < 9 && z > -16 && z < 8) continue; if (Math.abs(z - 2) < 2.5) continue; if (r() < .12) continue; tentPos.push([x + (r() - .5) * .6, z + (r() - .5) * .5, (r() - .5) * .08]); } }
   const tents = new THREE.InstancedMesh(tentGeo, leather, tentPos.length); tents.castShadow = tents.receiveShadow = true;
   const ridgeSnow = new THREE.InstancedMesh(new THREE.BoxGeometry(.5, .12, 3.05), new THREE.MeshStandardMaterial({ color: 0xf0f4f8, roughness: .9 }), tentPos.length);
-  { const m = new THREE.Matrix4(), q = new THREE.Quaternion(); tentPos.forEach(([x, z, a], i) => { q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a); m.compose(new THREE.Vector3(x, groundH(x, z), z), q, new THREE.Vector3(1, 1, 1)); tents.setMatrixAt(i, m); m.compose(new THREE.Vector3(x, groundH(x, z) + 1.98, z), q, new THREE.Vector3(1, 1, 1)); ridgeSnow.setMatrixAt(i, m); }); }
+  { const m = new THREE.Matrix4(), q = new THREE.Quaternion(); tentPos.forEach(([x, z, a], i) => { q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a); m.compose(new THREE.Vector3(x, groundH(x, z), z), q, new THREE.Vector3(1, 1, 1)); tents.setMatrixAt(i, m); m.compose(new THREE.Vector3(x, groundH(x, z) + 1.9, z), q, new THREE.Vector3(1, .7, 1)); ridgeSnow.setMatrixAt(i, m); }); }
   scene.add(tents, ridgeSnow);
+  { const doors = new THREE.InstancedMesh(doorGeo, new THREE.MeshBasicMaterial({ color: 0x0b0806 }), tentPos.length);
+    const ropeGeo = new THREE.CylinderGeometry(.012, .012, 1, 4).translate(0, .5, 0); const ropes = new THREE.InstancedMesh(ropeGeo, new THREE.MeshStandardMaterial({ color: 0x5a4a38, roughness: 1 }), tentPos.length * 4);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), r = rng(31); let k = 0;
+    tentPos.forEach(([x, z, a], i) => { const y = groundH(x, z); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a); m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(1, 1, 1)); doors.setMatrixAt(i, m);
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const from = new THREE.Vector3(0, 2.0, sz * 1.5).applyQuaternion(q).add(new THREE.Vector3(x, y, z)), to = new THREE.Vector3(sx * 2.1, 0, sz * 2.3).applyQuaternion(q).add(new THREE.Vector3(x, groundH(x + sx * 2, z + sz * 2.3), z));
+        const d = to.clone().sub(from); const rq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); m.compose(from, rq, new THREE.Vector3(1, d.length(), 1)); ropes.setMatrixAt(k++, m); } });
+    ropes.castShadow = true; scene.add(doors, ropes); }
   // praetorium: the commander's tent, larger, lamplit doorway
   const praet = new THREE.Mesh(tentGeo, leather); praet.scale.set(2.6, 1.9, 2.6); praet.position.set(0, groundH(0, -6), -6); praet.castShadow = praet.receiveShadow = true; scene.add(praet);
   const doorGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.6).translate(0, 1.3, 0), new THREE.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: .95 })); doorGlow.position.set(0, groundH(0, -6) + .02, -6 + 1.5 * 2.6 + .02); scene.add(doorGlow);
@@ -100,12 +114,19 @@ export async function buildWorld() {
   const smokeP = new Puffs(70, { color: 0x8a8f9a }); scene.add(smokeP.group);
   const mist = new Puffs(30, { color: 0xc8d2de }); scene.add(mist.group);
 
-  // ----- the statues -----
+  // ----- the statues, on snow-capped rock -----
+  const rockGeo = (seed, sx, sy, sz) => { const g = new THREE.IcosahedronGeometry(1, 5); const p = g.attributes.position, c = new Float32Array(p.count * 3), v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = 1 + .28 * fbm2(v.x * 1.7 + seed, v.z * 1.7 + v.y, seed, 5) + .08 * fbm2(v.x * 6, v.y * 6 + v.z, seed + 3, 3); v.multiplyScalar(n); v.y = Math.max(v.y, -.3) * (v.y > 0 ? 1 : .4); v.set(v.x * sx, v.y * sy, v.z * sz);
+      if (v.y > sy * .55) v.y = sy * .55 + (v.y - sy * .55) * .15; // flat-ish top to stand on
+      p.setXYZ(i, v.x, v.y, v.z); }
+    g.computeVertexNormals(); const nrm = g.attributes.normal; for (let i = 0; i < p.count; i++) { const s = clamp((nrm.getY(i) - .55) * 4) * (.8 + .2 * hash(i)); const col = [lerp(.42, 1.0, s), lerp(.41, 1.0, s), lerp(.4, 1.02, s)]; c.set(col, i * 3); }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
+  const rockMat = new THREE.MeshStandardMaterial({ map: rock.map, normalMap: rock.normalMap, roughness: .95, vertexColors: true, color: 0xd0d0d0 });
   const statue = normalise(await model('assets/models/statue.glb'), 2.05); scene.add(statue);
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.4, .9, 1.4), rock); plinth.castShadow = plinth.receiveShadow = true; statue.add(plinth); plinth.position.y = -.45 / statue.scale.y; plinth.scale.setScalar(1 / statue.scale.y);
+  const plinth = new THREE.Mesh(rockGeo(3, .95, .55, .9), rockMat); plinth.castShadow = plinth.receiveShadow = true; scene.add(plinth);
   const equ = normalise(await model('assets/models/equestrian.glb'), 4.6); scene.add(equ);
   { const m = new THREE.MeshStandardMaterial({ color: 0xd8d2c8, roughness: .55, metalness: .0 }); equ.traverse(o => { if (o.isMesh && !o.material.map) o.material = m; }); }
-  const equPlinth = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.6, 2.4), new THREE.MeshStandardMaterial({ color: 0xb8b0a4, roughness: .8, map: rock.map, normalMap: rock.normalMap })); equPlinth.castShadow = equPlinth.receiveShadow = true; scene.add(equPlinth);
+  const equPlinth = new THREE.Mesh(rockGeo(7, 2.6, 1.0, 1.8), rockMat); equPlinth.castShadow = equPlinth.receiveShadow = true; scene.add(equPlinth);
   [statue, equ].forEach(o => o.traverse(m => { if (m.isMesh && m.material) { m.material.envMapIntensity = 1.0; } }));
 
   // ----- birds: a flock lifting off the ice -----
@@ -133,6 +154,10 @@ export async function buildWorld() {
     [bBody, bL, bR].forEach(m => m.instanceMatrix.needsUpdate = true);
   }
 
+  // ----- footprints (decals) -----
+  const printGeo = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2); printGeo.scale(.075, 1, .16);
+  const prints = new THREE.InstancedMesh(printGeo, new THREE.MeshStandardMaterial({ color: 0x8a94a8, roughness: 1, transparent: true, opacity: .55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 80); prints.count = 0; prints.receiveShadow = true; scene.add(prints);
+  function setPrints(list, yaw) { const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw); prints.count = Math.min(80, list.length); list.slice(-80).forEach((p, i) => { m.compose(new THREE.Vector3(p.x, groundH(p.x, p.z) + .015, p.z), q, new THREE.Vector3(1, 1, 1)); prints.setMatrixAt(i, m); }); prints.instanceMatrix.needsUpdate = true; }
   // ----- light -----
   const sun = new THREE.DirectionalLight(0xffd0a0, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
   const hemi = new THREE.HemisphereLight(0xb0c0e0, 0x404050, .2); scene.add(hemi);
@@ -151,5 +176,5 @@ export async function buildWorld() {
     flakes.update(t, o.camera.position.clone().add(o.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(14)));
     flakes.material.uniforms.uOpacity.value = o.snow ?? .8;
   }
-  return { scene, update, sun, hemi, statue, equ, equPlinth, birds, praetLight, doorGlow, flakes, groundH };
+  return { scene, update, sun, hemi, statue, plinth, equ, equPlinth, setPrints, birds, praetLight, doorGlow, flakes, groundH };
 }

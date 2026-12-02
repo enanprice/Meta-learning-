@@ -13,8 +13,8 @@ from kokoro import KPipeline
 
 HERE = Path(__file__).parent
 SR = 24000
-VOICE = sys.argv[1] if len(sys.argv) > 1 else "am_fenrir+am_echo"  # blend: clear + deep (see README)
-SPEED = float(sys.argv[2]) if len(sys.argv) > 2 else 1.06
+VOICE = sys.argv[1] if len(sys.argv) > 1 else "am_onyx*3+am_echo"  # deep (onyx) with a little of echo's movement; weights after *
+SPEED = float(sys.argv[2]) if len(sys.argv) > 2 else 0.98
 LEAD_IN = 0.20  # silence before the first word
 
 # (spoken text, caption text, pause after in seconds, is_quote)
@@ -52,7 +52,8 @@ def norm(w):
 
 def main():
     pipe = KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M")
-    voice = sum(pipe.load_voice(v) for v in VOICE.split('+')) / len(VOICE.split('+'))
+    parts = [p.split('*') for p in VOICE.split('+')]; wts = [float(p[1]) if len(p) > 1 else 1.0 for p in parts]
+    voice = sum(pipe.load_voice(p[0]) * w for p, w in zip(parts, wts)) / sum(wts)
     chunks = [np.zeros(int(LEAD_IN * SR), dtype=np.float32)]
     t = LEAD_IN
     lines_out, words_out = [], []

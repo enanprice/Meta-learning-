@@ -1,7 +1,7 @@
 # 02 — *Out of Bed*: Marcus Aurelius argues with his blanket
 
 The rework of short 01. It is shorter, faster and rendered in real 3D. It tells one loose story with one lesson
-and no scholars. Vertical 1080×1920, 60 fps, 55 s.
+and no scholars. Vertical 1080×1920, 60 fps, 56 s.
 
 **Hook (0–6 s).** Marcus lies in bed under a blanket in a freezing tent. On screen, word by word as it's
 spoken: *"Did you know Rome's philosopher-king, Marcus Aurelius, used to struggle to get out of bed?"*
@@ -50,18 +50,25 @@ one would hit the uncanny valley. Marble is real, recognisable as *him*, and fit
 
 ## Voice
 
-v1 used Kokoro's `am_michael`, which turned out to be the flattest of its male voices. I tested 14 voices and blends
-on the hook line:
-- each was transcribed back with Whisper to check the words and the name;
-- each was pitch-tracked to measure how much the delivery moves.
+The narration is **`am_onyx` ×3 + `am_echo`**, a weighted blend of Kokoro voices.
 
-`am_michael` had a 9.5-semitone pitch range. The chosen blend, **`am_fenrir` + `am_echo`**, has the best recognition
-confidence of the lively voices and a ~14-semitone range, so it is clearer and sounds more intentional.
+- **Why this blend:** onyx is the deepest voice in the model (about 84 Hz; the blend sits at about 89 Hz). A quarter of echo adds pitch movement, so the delivery reads as measured and reflective rather than flat.
+- **How it was chosen:** I tested candidates by transcribing each one back with Whisper (for clarity and the name) and pitch-tracking it (for depth and expressiveness).
+- **Pacing:** the base pace is slightly slower (0.98) with per-line pacing.
+- **Processing:** the mix adds low-end warmth and a darker, slightly larger room.
+- **The name:** "Marcus Aurelius" is given to the model phonetically (MAR-kus aw-REE-lee-us).
 
-"Marcus Aurelius" is given to the model phonetically (/mˈɑɹkəs ɔɹˈiliəs/, MAR-kus aw-REE-lee-us). Whisper
-transcribes the final narration back word for word.
+## Marcus, animated
 
-## How it's made
+Marcus is a **living marble statue**: a rigged human body rendered in marble, with the scanned head of Marcus
+Aurelius mounted on the head bone and a soldier's neck scarf (*focale*) hiding the join. `src/marcus.js` poses it
+procedurally:
+- **Solver:** each pose is a set of world-space targets (pelvis position and lean, ankles, hands, head turn), solved with aim constraints and two-bone IK. Knees and elbows bend correctly and feet stay where they're put.
+- **The walk:** stance feet are pinned while the pelvis bobs and sways, arms swing opposite the legs, and every step leaves a footprint in the snow.
+- **The get-up:** he throws the blanket into a heap at the foot of the bed, sits up, turns and puts his feet on the floor, stands, and turns toward the door.
+- **Writing:** he sits at the desk with a reed pen in his right hand, which moves along the lines while the Greek appears on the page.
+
+## How it's made## How it's made
 
 - `voice.py` — Kokoro-82M narration plus word timings (`timeline.js`).
 - `src/main.js` — WebGL renderer with ACES tone mapping and soft shadows. Post chain: depth of field → tone map →
@@ -99,6 +106,7 @@ ffmpeg -framerate 60 -i build/frames/%05d.jpg -i build/mix.wav -c:v libx264 -pre
 - "Marcus Aurelius" — geoffreymarchal — https://sketchfab.com/3d-models/b730b407370340468e3ec7626dd8b5ea
 - "Equestrian Statue of Marcus Aurelius" — leifchri92 — https://sketchfab.com/3d-models/ce97ca797b0a4be9894fe2d9af10a717
 - "Roman Legionnaire Helmet" — AlbertoGalindo3D — https://sketchfab.com/3d-models/608c6fdd20174b7b8c77ac585042664c
+- "viking - human riged model" (Marcus's animated body) — mohsenmousavi2313 — https://sketchfab.com/3d-models/60e84691cdc14f17a21a2867d64c4bb4
 
 Other assets:
 - Textures, skies and the stone fire pit are CC0 from Poly Haven (polyhaven.com).
@@ -111,7 +119,7 @@ Paste-ready description:
 ```
 Marcus Aurelius — emperor of Rome — had to argue himself out of bed. He wrote the argument down (Meditations 5.1).
 
-3D scans (CC BY): Bust of Marcus Aurelius — The Fitzwilliam Museum; Marcus Aurelius — geoffreymarchal; Equestrian Statue of Marcus Aurelius — leifchri92; Roman Legionnaire Helmet — AlbertoGalindo3D (all via Sketchfab). Textures & skies: Poly Haven (CC0).
+3D scans (CC BY): Bust of Marcus Aurelius — The Fitzwilliam Museum; Marcus Aurelius — geoffreymarchal; Equestrian Statue of Marcus Aurelius — leifchri92; Roman Legionnaire Helmet — AlbertoGalindo3D; viking human rigged model — mohsenmousavi2313 (all via Sketchfab). Textures & skies: Poly Haven (CC0).
 
 #stoicism #marcusaurelius #discipline #philosophy #selfimprovement
 ```

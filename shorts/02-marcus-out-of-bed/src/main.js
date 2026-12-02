@@ -9,6 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { hdr } from './lib.js';
 import { buildTent } from './tent.js';
 import { buildWorld } from './world.js';
+import { buildMarcus } from './marcus.js';
 import { buildShots } from './shots.js';
 
 const W = 1080, H = 1920;
@@ -20,7 +21,8 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 const camera = new THREE.PerspectiveCamera(35, W / H, .02, 2000);
 
 // post: scene -> depth of field -> bloom -> tone map -> grade (grain, vignette, tint, halation)
-const composer = new EffectComposer(renderer); composer.setPixelRatio(1); composer.setSize(W, H);
+// 4x multisampled HDR target: clean edges on stakes, ropes and statue silhouettes
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 })); composer.setPixelRatio(1); composer.setSize(W, H);
 const renderPass = new RenderPass(new THREE.Scene(), camera); composer.addPass(renderPass);
 const bokeh = new BokehPass(new THREE.Scene(), camera, { focus: 2, aperture: .002, maxblur: .006 }); composer.addPass(bokeh);
 const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .35, .6, .85); composer.addPass(new OutputPass());
@@ -47,9 +49,9 @@ const out = document.getElementById('out'), octx = out.getContext('2d');
 let SETS, SHOTS;
 async function init() {
   await document.fonts.load('600 60px "Cormorant Garamond"'); await document.fonts.load('italic 500 60px "Cormorant Garamond"'); await document.fonts.load('40px "GFS Didot"', 'ἐγείρομαι');
-  const [tent, world] = await Promise.all([buildTent(), buildWorld()]);
+  const [tent, world, marcus] = await Promise.all([buildTent(), buildWorld(), buildMarcus()]);
   for (const n of ['qwantani_night_puresky', 'qwantani_dawn_puresky', 'kloppenheim_06_puresky', 'snowy_field']) await env(n);
-  SETS = { tent, world }; SHOTS = buildShots(SETS, ENV); window.SETS = SETS;
+  SETS = { tent, world, marcus }; SHOTS = buildShots(SETS, ENV); window.SETS = SETS;
   window.SHOTLIST = SHOTS.list.map(s => ({ name: s.name, s: +s.s.toFixed(3), e: +s.e.toFixed(3) }));
   window.DURATION = SHOTS.duration;
   // compile shaders for every set once so the first frame of each shot is not slow

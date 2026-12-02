@@ -98,6 +98,11 @@ export async function buildTent() {
       else { const d = ax - half, top = BED.top + .015 + body(BED.x + sx * half, z, s) * .6; lx = sx * (half + .035 + .03 * smooth(d * 12)); y = top - d * 1.05 + fbm2(z * 3, d * 4, 8) * .03; }
       if (!folded && v < .02 && o.hem) y += .012 * (1 - v / .02);
       if (z > BED.z1 + .02) { const d = z - BED.z1; z = BED.z1 + .04 + .02 * smooth(d * 10); y = Math.min(y, BED.top + .02) - d; }
+      if (o.heap > 0) { // thrown back: gathered into a rumpled heap over the foot of the bed
+        const k = smooth(o.heap), hz = lerp(BED.z1 - .55, BED.z1 - .05, v), hx = BED.x + lerp(-.42, .42, u) * (.85 + .15 * Math.sin(v * 9));
+        const hy = BED.top + .03 + (.16 * Math.sin(Math.PI * v) * Math.sin(Math.PI * u) + .05 * fbm2(u * 6, v * 6, 4)) * (1 - Math.abs(u - .5));
+        lx = lerp(lx, hx - BED.x, k); z = lerp(z, hz, k); y = lerp(y, hy, k);
+      }
       p.setXYZ(i, BED.x + lx, y + (o.lift || 0), z);
     }
     p.needsUpdate = true; geo.computeVertexNormals();
@@ -156,16 +161,16 @@ export async function buildTent() {
   const blowIn = snow(900, { near: .7, size: .007, color: 0xf0f4ff, opacity: .9, vel: [-.6, -.4, -2.2], box: [2.2, 2.4, 4.5] }); scene.add(blowIn);
 
   // ----- per-frame state -----
-  const state = { noBreath: false, cover: 0, breath: 0, present: 1, edge: HEAD_Z - .03, fold: 0, roll: 0, tilt: 0, sink: 0, doorOpen: 0, light: 'night', lamp: 0, flicker: 0 };
+  const state = { rig: false, heap: 0, mouth: null, noBreath: false, cover: 0, breath: 0, present: 1, edge: HEAD_Z - .03, fold: 0, roll: 0, tilt: 0, sink: 0, doorOpen: 0, light: 'night', lamp: 0, flicker: 0 };
   function update(t, s) {
     Object.assign(state, s);
     const br = .5 + .5 * Math.sin(t * 1.35 * Math.PI * .5 + .4); state.breath = br;
     const so = { breath: br, present: state.present, cover: state.cover || 0 };
     const foldZ = state.edge + state.fold * .95;
-    drape(blanketGeo, so, { x0: -1.0, x1: 1.0, z0: state.edge, z1: BED.z1 + .45, fold: state.fold, foldZ, hem: true });
-    drape(furGeo, so, { x0: -.62, x1: .62, z0: Math.max(HEAD_Z + .45, foldZ) + (state.fold > 0 ? .15 : 0), z1: .15 + state.fold * .3, lift: .025, fold: 0 });
+    drape(blanketGeo, so, { x0: -1.0, x1: 1.0, z0: state.edge, z1: BED.z1 + .45, fold: state.fold, foldZ, hem: true, heap: state.heap || 0 });
+    drape(furGeo, so, { x0: -.62, x1: .62, z0: Math.max(HEAD_Z + .45, foldZ) + (state.fold > 0 ? .15 : 0), z1: .15 + state.fold * .3, lift: .025 + (state.heap || 0) * .09, fold: 0, heap: state.heap || 0 });
     pelt.visible = true;
-    headPivot.visible = state.present > .5;
+    headPivot.visible = state.present > .5 && !state.rig;
     headPivot.rotation.set(0, 0, 0); headTilt.rotation.set(0, 0, 0);
     headPivot.rotateZ(state.roll); headTilt.rotateX(state.tilt);
     headPivot.position.y = BED.top + .13 - state.sink * .035;
@@ -188,12 +193,13 @@ export async function buildTent() {
   }
   let lastT = 0;
   function breathAfterCamera(camP) { // called once the camera is placed, so puffs can fade near the lens
-    const t = lastT, mouth = mouthLocal.clone(); headScan.updateMatrixWorld(true); headTilt.localToWorld(mouth);
-    const bdir = new THREE.Vector3(0, 1, .15).normalize().applyQuaternion(headTilt.getWorldQuaternion(new THREE.Quaternion()));
-    const bf = breathFnLocal(t, mouth, bdir), on = state.present > .5 && state.light !== 'lamp' && !state.noBreath;
+    const t = lastT; let mouth, bdir;
+    if (state.rig && state.mouth) { mouth = state.mouth.p; bdir = state.mouth.dir; }
+    else { mouth = mouthLocal.clone(); headScan.updateMatrixWorld(true); headTilt.localToWorld(mouth); bdir = new THREE.Vector3(0, 1, .15).normalize().applyQuaternion(headTilt.getWorldQuaternion(new THREE.Quaternion())); }
+    const bf = breathFnLocal(t, mouth, bdir), on = (state.present > .5 || state.rig) && state.light !== 'lamp' && !state.noBreath;
     breathPuffs.update(i => { if (!on) return null; const r = bf(i); if (r) { const d = Math.hypot(r.pos[0] - camP.x, r.pos[1] - camP.y, r.pos[2] - camP.z); r.alpha *= smooth((d - .3) / .4); } return r; });
   }
-  function breathFnLocal(t, mouth, dir) { return i => { const period = 3.3, dur = 2.4, k = Math.floor(i / 12) - 1, j = i % 12; const t0 = (Math.floor(t / period) + k) * period; const age = t - t0 - j * .05; if (age < 0 || age > dur) return null; const u = age / dur; const d = .02 + .28 * (1 - Math.pow(1 - u, 3)); return { pos: [mouth.x + dir.x * d + vnoise(age * 2 + j, k) * .02, mouth.y + dir.y * d + .08 * u * u, mouth.z + dir.z * d + vnoise(age * 1.6 + j, k + 3) * .02], size: .025 + .14 * Math.pow(u, .6), alpha: .13 * (1 - u) * Math.min(1, age * 5), rot: j }; }; }
+  function breathFnLocal(t, mouth, dir) { return i => { const period = 3.3, dur = 2.4, k = Math.floor(i / 12) - 1, j = i % 12; const t0 = (Math.floor(t / period) + k) * period; const age = t - t0 - j * .05; if (age < 0 || age > dur) return null; const u = age / dur; const d = .02 + .28 * (1 - Math.pow(1 - u, 3)); return { pos: [mouth.x + dir.x * d + vnoise(age * 2 + j, k) * .02, mouth.y + dir.y * d + .08 * u * u, mouth.z + dir.z * d + vnoise(age * 1.6 + j, k + 3) * .02], size: .02 + .09 * Math.pow(u, .6), alpha: .09 * (1 - u) * Math.min(1, age * 5), rot: j }; }; }
 
-  return { scene, update, breathAfterCamera, state, parchTex, headPivot, headScan, mouthLocal, desk, door, shaft, flap, lights: { hemi, door, lampLight, brazLight } };
+  return { scene, update, breathAfterCamera, state, T, parchTex, headPivot, headScan, mouthLocal, desk, door, shaft, flap, lights: { hemi, door, lampLight, brazLight } };
 }

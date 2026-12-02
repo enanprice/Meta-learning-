@@ -71,6 +71,6 @@ export function endCard(ctx, t, t0) {
   label(ctx, 'MARCUS AURELIUS  ·  MEDITATIONS 5.1', W / 2, 1130, { size: 27, a: b * .9, col: [244, 214, 160], track: .28 });
   const cr = clamp((t - t0 - 1.8) / .8);
   ctx.save(); ctx.font = '500 21px "Cormorant Garamond"'; ctx.textAlign = 'center'; ctx.fillStyle = `rgba(230,220,200,${cr * .55})`; ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 8;
-  ctx.fillText('3D scans (CC BY): Fitzwilliam Museum · geoffreymarchal · leifchri92 · AlbertoGalindo3D', W / 2, 1470); ctx.restore();
+  ctx.fillText('3D models (CC BY): Fitzwilliam Museum · geoffreymarchal · leifchri92', W / 2, 1460); ctx.fillText('AlbertoGalindo3D · mohsenmousavi2313', W / 2, 1488); ctx.restore();
   ctx.save(); ctx.font = '34px "GFS Didot"'; ctx.textAlign = 'center'; ctx.fillStyle = `rgba(240,228,205,${b * .6})`; ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 12; ctx.fillText('ἐπὶ ἀνθρώπου ἔργον ἐγείρομαι', W / 2, 1195); ctx.restore();
 }

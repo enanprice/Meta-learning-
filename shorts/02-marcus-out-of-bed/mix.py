@@ -67,14 +67,14 @@ v, vsr = sf.read(HERE / "build" / "narration.wav")
 v = signal.resample_poly(v, SR, vsr)
 voice = np.zeros(N); voice[:len(v)] = v[:N]
 voice = filt(voice, "highpass", 75)
-b, a = signal.iirpeak(170 / (SR / 2), 0.8); voice = voice + 0.18 * signal.lfilter(b, a, voice)
+b, a = signal.iirpeak(140 / (SR / 2), 0.7); voice = voice + 0.24 * signal.lfilter(b, a, voice)
 voice = voice - 0.25 * filt(voice, "highpass", 7500)
 lvl = np.sqrt(np.maximum(filt(voice ** 2, "lowpass", 8), 0) + 1e-9); thr = np.percentile(lvl[lvl > 1e-3], 60)
 voice = voice * np.where(lvl > thr, (lvl / thr) ** (1 / 3 - 1), 1.0)
 # "But it's nicer in here." — said from under the blanket: muffled and a touch quieter
 m = env(L[5]["start"] - .08, L[5]["end"] + .1, .06, .1)
 voice = voice * (1 - m) + filt(voice, "lowpass", 900, 3) * 1.25 * m
-voice_st = verb(voice, ir(0.4, 1, 5000), 0.09)
+voice_st = verb(voice, ir(0.75, 1, 3800), 0.13)  # a darker, slightly larger room: reflective, not boomy
 speech = filt(np.abs(voice), "lowpass", 3); speech /= speech.max() + 1e-9
 
 # ---------------------------------------------------------------- music
@@ -140,8 +140,8 @@ music = pad + drone + lyre_st
 music = verb(music.mean(0), ir(3.0, 3, 3500), .35) * .5 + music * .5
 
 # ---------------------------------------------------------------- foley
-inside = sum(env(*shot(c), .15, .15) for c in ["S1", "S4", "S6", "S7", "S8", "S9", "S11"]) + .5 * env(*shot("S5"), .15, .15)
-outside = sum(env(*shot(c), .15, .3) for c in ["S2", "S3", "S10", "S12", "S13"])
+inside = sum(env(*shot(c), .15, .15) for c in ["S1", "S4", "S6", "S7", "S8", "S9", "S11"]) + .5 * (env(*shot("S5"), .15, .15) + env(*shot("S5b"), .15, .15))
+outside = sum(env(*shot(c), .15, .3) for c in ["S2", "S3", "S10", "S12", "S13", "S14"])
 gust = .55 + .45 * ctrl(.25, 11)
 wl = filt(noise(1), "bandpass", [180, 1100]) * gust + .25 * filt(noise(2), "bandpass", [1400, 2600]) * np.clip(ctrl(.4, 12), 0, 1)
 wr = filt(noise(3), "bandpass", [180, 1100]) * gust + .25 * filt(noise(4), "bandpass", [1400, 2600]) * np.clip(ctrl(.4, 13), 0, 1)
@@ -184,7 +184,22 @@ for k in range(9):
     f0 = r.uniform(1800, 2600); fsw = f0 * (1 + .35 * np.sin(np.pi * tl / .18)); calls[s:s + n] += np.sin(2 * np.pi * np.cumsum(fsw) / SR) * np.hanning(n) * r.uniform(.3, .7)
 calls = filt(calls, "highpass", 1000) * .008
 banner = filt(noise(51), "bandpass", [90, 600]) * np.clip(ctrl(8, 52), 0, 1) ** 2 * env(*shot("S2"), .2, .2) * .03
-sfx = wind + np.stack([fire, fire]) + np.stack([breathing, breathing]) + np.stack([cloth, cloth]) + verb(wings + calls, ir(1.2, 8, 6000), .25) + np.stack([banner * 1.1, banner * .9])
+r2 = np.random.default_rng(91)
+pen_gate = .5 * env(*shot("S5"), .2, .2) + env(*shot("S5b"), .2, .2)
+strokes = np.clip(np.sin(2 * np.pi * 7.3 * t + 2 * ctrl(2, 93)), 0, 1) ** 1.5 * (((t * .9) % 1) < .9)  # pen lifts at each new line, as in the animation
+pen = filt(noise(94), "bandpass", [2200, 6500]) * strokes * pen_gate * .03
+ws, we = shot("S12"); steps = np.zeros(N)
+for oi in (.5, 0):
+    for k in range(-3, 40):
+        ts = ws - .3 + (k - oi) * 1.15
+        if ws <= ts < we:
+            s0 = int(ts * SR); Ln = int(.16 * SR); x = np.zeros(Ln)
+            for _ in range(14):
+                o = int(r2.uniform(0, .1) * SR); gl = int(r2.uniform(.004, .02) * SR)
+                if o + gl < Ln: x[o:o + gl] += r2.standard_normal(gl) * np.hanning(gl) * r2.uniform(.3, 1)
+            steps[s0:s0 + Ln] += (filt(x, "bandpass", [500, 5000]) * np.exp(-np.arange(Ln) / (.06 * SR)))[:N - s0]
+steps *= .07
+sfx = np.stack([pen, pen]) + np.stack([steps, steps * .9]) + wind + np.stack([fire, fire]) + np.stack([breathing, breathing]) + np.stack([cloth, cloth]) + verb(wings + calls, ir(1.2, 8, 6000), .25) + np.stack([banner * 1.1, banner * .9])
 
 # ---------------------------------------------------------------- mix
 meter = pyln.Meter(SR)
