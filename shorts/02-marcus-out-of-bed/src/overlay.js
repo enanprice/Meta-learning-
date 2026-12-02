@@ -44,15 +44,15 @@ export function label(ctx, text, x, y, o = {}) {
 export function hook(ctx, t, TL, end) {
   const ws = TL.words.filter(w => w.line === 0); const fade = clamp((end - t) / .3);
   if (fade <= 0) return;
-  const rows = [['Did', 'you', 'know'], ['Marcus', 'Aurelius,'], ['the', 'emperor', 'from', 'Gladiator,'], ['used', 'to', 'struggle'], ['to', 'get', 'out', 'of', 'bed?']];
+  const rows = [['Did', 'you', 'know'], ["Rome's", 'philosopher-king,'], ['Marcus', 'Aurelius,'], ['used', 'to', 'struggle'], ['to', 'get', 'out', 'of', 'bed?']];
   const gold = new Set(['Marcus', 'Aurelius,']), big = new Set(['bed?', 'struggle']);
   let wi = 0; const y0 = 250;
   ctx.save(); ctx.textBaseline = 'alphabetic';
   ctx.globalAlpha = .55 * fade; ctx.drawImage(SOFT, -200, -150, W + 400, 1050); ctx.globalAlpha = 1;
   let y = y0;
   rows.forEach((row, ri) => {
-    const sz = ri === 0 ? 54 : ri === 4 ? 98 : ri === 1 ? 92 : 70; y += sz * 1.08;
-    const fonts = row.map(w => `${gold.has(w) ? '600' : ri === 0 ? 'italic 500' : '600'} ${sz}px "Cormorant Garamond"`);
+    const sz = ri === 0 ? 54 : ri === 4 ? 98 : ri === 2 ? 96 : 70; y += sz * 1.08;
+    const fonts = row.map(w => `${gold.has(w) ? '600' : ri === 0 || ri === 1 ? 'italic 500' : '600'} ${sz}px "Cormorant Garamond"`);
     const wsz = row.map((w, i) => { ctx.font = fonts[i]; return ctx.measureText(w).width; }); const sp = sz * .26; const tot = wsz.reduce((a, b) => a + b, 0) + sp * (row.length - 1); let x = W / 2 - tot / 2;
     row.forEach((w, i) => { const wd = ws[wi++]; const on = wd ? clamp((t - wd.s + .05) / .16) : 1; ctx.font = fonts[i];
       const col = gold.has(w) ? [244, 206, 140] : big.has(w) ? [255, 250, 240] : [240, 234, 222];

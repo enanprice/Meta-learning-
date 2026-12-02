@@ -42,8 +42,8 @@ export function buildShots(SETS, ENV) {
     { name: 'S1 bed hook', s: 0, apply(t, ctx) { // Marcus awake under the blanket, moonlight across his face
       const u = inv(this.s, this.e, t); tentLook('night');
       tent.update(t, { noBreath: false, light: 'night', lamp: 0, present: 1, fold: 0, edge: HEAD_Z - .03, roll: smooth(inv(wt(0, 'bed') - 1.0, wt(0, 'bed', 0, true) + .3, t)) * .32, tilt: 0, sink: 0, doorOpen: 0 });
-      move(ctx.camera, { p: V(BED.x + .62, BED.top + .72, HEAD_Z + .22), l: V(BED.x - .02, BED.top + .2, HEAD_Z - .16) }, { p: V(BED.x + .42, BED.top + .52, HEAD_Z + .08), l: V(BED.x - .02, BED.top + .2, HEAD_Z - .16) }, u, [34, 30]); handheld(ctx.camera, t);
-      look({ exposure: 1.75, dof: [ctx.camera.position.distanceTo(V(BED.x, BED.top + .25, HEAD_Z - .15)), .0025], bloom: .3, tint: [.92, .97, 1.08], lift: [.01, .015, .03], vig: .65 }, ctx, tent);
+      move(ctx.camera, { p: V(BED.x + .62, BED.top + .72, HEAD_Z + .22), l: V(BED.x - .02, BED.top + .2, HEAD_Z - .16) }, { p: V(BED.x + .33, BED.top + .43, HEAD_Z - .02), l: V(BED.x - .02, BED.top + .21, HEAD_Z - .16) }, u, [34, 27]); handheld(ctx.camera, t);
+      look({ exposure: 1.2, dof: [ctx.camera.position.distanceTo(V(BED.x, BED.top + .25, HEAD_Z - .15)), .0025], bloom: .3, tint: [.92, .97, 1.08], lift: [.01, .015, .03], vig: .65 }, ctx, tent);
     } },
     { name: 'S2 empire statue', s: S(1) - .1, apply(t, ctx) { // "He ruled the most powerful empire on Earth"
       const u = inv(this.s, this.e, t), sc = world.scene, p0 = V(-6.5, g(-6.5, 1.5), 1.5);

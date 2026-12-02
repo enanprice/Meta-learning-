@@ -13,33 +13,36 @@ from kokoro import KPipeline
 
 HERE = Path(__file__).parent
 SR = 24000
-VOICE = sys.argv[1] if len(sys.argv) > 1 else "am_michael"
-SPEED = float(sys.argv[2]) if len(sys.argv) > 2 else 1.1
+VOICE = sys.argv[1] if len(sys.argv) > 1 else "am_fenrir+am_echo"  # blend: clear + deep (see README)
+SPEED = float(sys.argv[2]) if len(sys.argv) > 2 else 1.06
 LEAD_IN = 0.20  # silence before the first word
 
 # (spoken text, caption text, pause after in seconds, is_quote)
 # Spoken text carries pronunciation fixes; caption text is what appears on screen.
+# (spoken text, caption text, pause after, is_quote, speed multiplier)
+# The name is given phonetically so it is always "MAR-kus aw-REE-lee-us". Per-line speed shapes the delivery:
+# brisk for the hook and the setup, slower and heavier for the turn and the close, lazy for the blanket's reply.
 LINES = [
-    ("Did you know Marcus Aurelius, the emperor from Gladiator, used to struggle to get out of bed?",
-     "Did you know Marcus Aurelius, the emperor from Gladiator, used to struggle to get out of bed?", 0.55, False),
+    ("Did you know Rome's philosopher-king, [Marcus](/mˈɑɹkəs/) [Aurelius](/ɔɹˈiliəs/), used to struggle to get out of bed?",
+     "Did you know Rome's philosopher-king, Marcus Aurelius, used to struggle to get out of bed?", 0.50, False, 1.04),
     ("He ruled the most powerful empire on Earth. But most mornings, in a freezing army tent on the Danube, he just didn't want to get up.",
-     "He ruled the most powerful empire on Earth. But most mornings, in a freezing army tent on the Danube, he just didn't want to get up.", 0.45, False),
-    ("So he argued with himself. And he wrote the argument down.",
-     "So he argued with himself. And he wrote the argument down.", 0.55, False),
+     "He ruled the most powerful empire on Earth. But most mornings, in a freezing army tent on the Danube, he just didn't want to get up.", 0.45, False, 1.08),
+    ("So the philosopher argued with himself. And he wrote the argument down.",
+     "So the philosopher argued with himself. And he wrote the argument down.", 0.55, False, 1.02),
     ("At dawn, when you don't want to get up, tell yourself: I'm rising to do the work of a human being.",
-     "“At dawn, when you don’t want to get up, tell yourself: I’m rising to do the work of a human being.”", 0.45, True),
+     "“At dawn, when you don’t want to get up, tell yourself: I’m rising to do the work of a human being.”", 0.45, True, 1.02),
     ("Or were you made for this? To lie under the blankets and stay warm?",
-     "“Or were you made for this? To lie under the blankets and stay warm?”", 0.35, True),
+     "“Or were you made for this? To lie under the blankets and stay warm?”", 0.35, True, 1.04),
     ("But it's nicer in here.",
-     "“But it’s nicer in here.”", 0.30, True),
+     "“But it’s nicer in here.”", 0.30, True, 0.86),
     ("So you were born to feel nice? Not to act?",
-     "“So you were born to feel nice? Not to act?”", 0.40, True),
+     "“So you were born to feel nice? Not to act?”", 0.40, True, 1.08),
     ("Look at the birds, the ants, the bees. Each one doing its job. And you won't do yours?",
-     "“Look at the birds, the ants, the bees. Each one doing its job. And you won’t do yours?”", 0.55, True),
+     "“Look at the birds, the ants, the bees. Each one doing its job. And you won’t do yours?”", 0.55, True, 1.04),
     ("Then he got up. Not because he felt like it. Because it was the work.",
-     "Then he got up. Not because he felt like it. Because it was the work.", 0.55, False),
-    ("The most powerful man in the world had to win that argument every morning. So do you.",
-     "The most powerful man in the world had to win that argument every morning. So do you.", 0.0, False),
+     "Then he got up. Not because he felt like it. Because it was the work.", 0.60, False, 0.97),
+    ("That's what made him a philosopher-king. Not the title. Winning that argument, every morning. Now go win yours.",
+     "That's what made him a philosopher-king. Not the title. Winning that argument, every morning. Now go win yours.", 0.0, False, 0.97),
 ]
 
 
@@ -49,14 +52,15 @@ def norm(w):
 
 def main():
     pipe = KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M")
+    voice = sum(pipe.load_voice(v) for v in VOICE.split('+')) / len(VOICE.split('+'))
     chunks = [np.zeros(int(LEAD_IN * SR), dtype=np.float32)]
     t = LEAD_IN
     lines_out, words_out = [], []
-    for li, (spoken, caption, pause, quote) in enumerate(LINES):
+    for li, (spoken, caption, pause, quote, mult) in enumerate(LINES):
         line_start = t
         toks = []
-        sp = SPEED * (0.86 if li == 5 else 1.0)
-        for res in pipe(spoken, voice=VOICE, speed=sp, split_pattern=None):
+        sp = SPEED * mult
+        for res in pipe(spoken, voice=voice, speed=sp, split_pattern=None):
             audio = res.audio.numpy() if hasattr(res.audio, "numpy") else np.asarray(res.audio)
             for tk in res.tokens or []:
                 if tk.start_ts is None or not re.search(r"[A-Za-z0-9]", tk.text):

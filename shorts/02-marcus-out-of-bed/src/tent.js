@@ -1,7 +1,7 @@
 // The tent: Marcus's quarters on the Danube. Units are metres. x across, z along the tent, y up.
 // The bed runs along z against the left wall; the head lies at the back (-z), the door is at +z.
 import * as THREE from 'three';
-import { pbr, model, normalise, Puffs, flame, lightShaft, parchmentCanvas, snow, rng, fbm2, smooth, clamp, lerp, vnoise } from './lib.js';
+import { pbr, texAsync, model, normalise, Puffs, flame, lightShaft, parchmentCanvas, snow, rng, fbm2, smooth, clamp, lerp, vnoise } from './lib.js';
 
 export const BED = { x: -0.85, w: 0.92, z0: -1.75, z1: 0.35, top: 0.56 }; // mattress top height
 export const HEAD_Z = -1.42;
@@ -59,7 +59,9 @@ export async function buildTent() {
 
   // ----- the head: marble Marcus lying on his back, face to the roof -----
   const headScan = normalise(await model('assets/models/head.glb'), .33);
-  headScan.traverse(m => { if (m.isMesh) { m.material.roughness = .62; m.material.side = THREE.DoubleSide; } });
+  // full-resolution scan; add a fine marble grain so close-ups hold detail beyond the 1k colour texture
+  const [mNor, mRough] = await Promise.all([texAsync('assets/tex/marble_01_nor.jpg', { repeat: [7, 7] }), texAsync('assets/tex/marble_01_rough.jpg', { repeat: [7, 7] })]);
+  headScan.traverse(m => { if (m.isMesh) { m.material.roughness = .9; m.material.metalness = 0; m.material.normalMap = mNor; m.material.normalScale.set(.18, .18); m.material.side = THREE.DoubleSide; m.material.needsUpdate = true; } });
   const headPivot = new THREE.Group(); // pivot at the nape; roll = turning on the pillow
   const headTilt = new THREE.Group(); headPivot.add(headTilt); headTilt.add(headScan);
   headScan.rotation.x = -Math.PI / 2; headScan.position.set(0, .0, .02); // crown toward -z, face up
@@ -144,6 +146,10 @@ export async function buildTent() {
   const hemi = new THREE.HemisphereLight(0x5a6a90, 0x201510, .4); scene.add(hemi);
   const door = new THREE.SpotLight(0xa8c0ff, 40, 9, .42, .7, 1.4); door.position.set(0.75, 1.6, L + .6); door.target.position.set(BED.x - .05, BED.top + .1, HEAD_Z + .3); door.castShadow = true; door.shadow.mapSize.set(1024, 1024); door.shadow.bias = -.0005; door.shadow.radius = 4; scene.add(door, door.target);
   const lampLight = new THREE.SpotLight(0xffa050, 40, 8, 1.35, .9, 1.4); lampLight.position.set(desk.position.x - .215, 1.35, desk.position.z - .12); lampLight.target.position.set(desk.position.x - .4, .2, desk.position.z + .5); lampLight.castShadow = true; lampLight.shadow.mapSize.set(1024, 1024); lampLight.shadow.bias = -.0008; scene.add(lampLight, lampLight.target);
+  const faceAt = new THREE.Vector3(BED.x, BED.top + .2, HEAD_Z - .15);
+  const faceKey = new THREE.SpotLight(0xaac4ff, 22, 4, .32, .85, 1.5); faceKey.position.set(BED.x + 1.25, BED.top + 1.0, HEAD_Z + .85); faceKey.target.position.copy(faceAt);
+  faceKey.castShadow = true; faceKey.shadow.mapSize.set(1024, 1024); faceKey.shadow.camera.near = .2; faceKey.shadow.camera.far = 4; faceKey.shadow.bias = -.0003; faceKey.shadow.normalBias = .004; scene.add(faceKey, faceKey.target);
+  const faceRim = new THREE.SpotLight(0x8aa8ff, 10, 4, .4, .9, 1.5); faceRim.position.set(BED.x - .35, BED.top + 1.1, HEAD_Z - 1.0); faceRim.target.position.copy(faceAt); scene.add(faceRim, faceRim.target);
   const shaft = lightShaft(3.6, .12, .75, 0xa8c0ff, .12); shaft.position.copy(door.position); shaft.lookAt(door.target.position); scene.add(shaft);
   const breathPuffs = new Puffs(24, { color: 0xdfe6f2 }); scene.add(breathPuffs.group);
   const dust = snow(400, { near: .8, size: .0035, color: 0xfff0e0, opacity: .55, vel: [.02, -.01, .015], box: [3.2, 2.4, 4.2] }); scene.add(dust);
@@ -172,6 +178,9 @@ export async function buildTent() {
     brazLight.intensity = (L_ === 'lamp' ? 3 : 6) * (1 + .15 * vnoise(t * 3, 8));
     if (L_ === 'night') { door.color.set(0x9db8ff); door.intensity = 170 + state.doorOpen * 300; hemi.intensity = .55; hemi.color.set(0x56689a); shaft.material.uniforms.uColor.value.set(0x9db8ff); shaft.material.uniforms.uS.value = .10 + state.doorOpen * .2; }
     if (L_ === 'dawn') { door.color.set(0xffc8a0); door.intensity = 260 + state.doorOpen * 220; hemi.intensity = .7; hemi.color.set(0x8a8aa8); shaft.material.uniforms.uColor.value.set(0xffc090); shaft.material.uniforms.uS.value = .16 + state.doorOpen * .25; }
+    faceKey.visible = faceRim.visible = L_ !== 'lamp';
+    if (L_ === 'night') { faceKey.color.set(0xaac4ff); faceKey.intensity = 7; faceRim.color.set(0x7a98ff); faceRim.intensity = 5; }
+    if (L_ === 'dawn') { faceKey.color.set(0xffd2ac); faceKey.intensity = 6; faceRim.color.set(0xb8b8ff); faceRim.intensity = 3; }
     if (L_ === 'lamp') { door.intensity = 20; hemi.intensity = .12; shaft.material.uniforms.uS.value = 0; }
     dust.update(t, new THREE.Vector3(0, 1.2, 0)); dust.visible = L_ !== 'lamp';
     blowIn.visible = state.doorOpen > .05; blowIn.material.uniforms.uOpacity.value = .9 * state.doorOpen; blowIn.update(t, new THREE.Vector3(.2, 1.2, .3));
