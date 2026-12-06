@@ -91,7 +91,10 @@ main{max-width:1100px;margin:0 auto}
 details{font-size:15px;color:var(--mute)}
 summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
 .raw{margin:6px 0 0;white-space:pre-wrap;color:var(--ink);opacity:.85}
-audio{width:100%;height:40px}
+.player{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:650;font-size:15px;font-variant-numeric:tabular-nums}
+.pbtn svg{width:18px;height:18px}
+.sbtn{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:none;font-size:14px;font-weight:600}
 .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
 .meta time{white-space:nowrap;margin-right:auto}
 .meta select,.meta button{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-size:14px;max-width:100%}
@@ -208,7 +211,7 @@ audio{width:100%;height:40px}
   <p>“On this phone” works on every iPhone with no settings to change. It needs a one-time 77 MB download, so do it on wifi. After that it works with no signal.</p>
   <div class="row left"><button type="button" id="dlModel" class="btn">Download speech model now</button></div>
   <p id="modelState"></p>
-  <label class="chk"><input id="keepAudio" type="checkbox"> Keep the recording with each note</label>
+  <p>Every recording is kept with its note, so you can always listen back.</p>
   <hr>
   <h4>Auto-tidy with Claude (optional)</h4>
   <p>An API key is like a password that lets this app ask Claude to tidy your notes. It comes from Anthropic's developer site, which is separate from the Claude app and billed separately: pay-as-you-go, about 1p per idea, and you top up credit first (minimum $5). Without a key everything still works; notes just aren't auto-tidied.</p>
@@ -217,7 +220,7 @@ audio{width:100%;height:40px}
   <p>The key is stored only on this phone and is only ever sent to Anthropic. Don't share it with anyone.</p>
   <hr>
   <h4>Backup</h4>
-  <p>Your ideas live on this phone only. Download a backup now and then (recordings aren't included).</p>
+  <p>Your ideas and recordings live on this phone only. Download a backup now and then. It includes the recordings, so it can be big.</p>
   <div class="row left"><button type="button" id="exp" class="btn">Download backup</button><button type="button" id="imp" class="btn">Restore</button><button type="button" id="copyAll" class="btn">Copy all as text</button></div>
   <input id="impFile" type="file" accept="application/json,.json" hidden>
   <div class="row"><button type="button" class="btn" data-close>Close</button><button class="btn go">Save</button></div>
@@ -287,10 +290,10 @@ function card(n){
     ${n.next ? `<p class="next"><b>Next:</b> ${esc(n.next)}</p>` : ""}
     ${n.err && !tidy && !working ? `<p class="err">${esc(n.err)}</p>` : ""}
     ${sug ? `<button class="sug" data-act="sug">Move to ${esc(n.sug)}?</button>` : ""}
+    ${n.hasAudio ? `<div class="player"><button class="pbtn" data-act="play">${PLAY}<span>Play${n.dur ? " · " + clock(n.dur) : ""}</span></button><button class="sbtn" data-act="share">Save audio file</button></div>` : ""}
     ${tidy ? `<details><summary>What you said</summary><p class="raw">${esc(n.raw)}</p></details>` : ""}
     <div class="meta"><time>${esc(when(n.created))}</time>
       <select data-act="move" aria-label="Niche">${opts}</select>
-      ${n.hasAudio ? `<button data-act="play">Play</button>` : ""}
       ${n.hasAudio && !n.raw && !tr ? `<button data-act="trans" class="retry">Write it out</button>` : ""}
       ${tidyBtn}
       <button data-act="edit">Edit</button>
@@ -324,6 +327,7 @@ function render(){
     const l = all.filter(n => nicheOf(n) === cur && match(n));
     $("list").innerHTML = l.length ? `<div class="grid">${l.map(card).join("")}</div>` : empty(`No ideas in ${esc(cur)} yet. Pick it under “Niche” before you record, or move ideas here from their card.`);
   }
+  if (playingId) updPlay();
 }
 
 /* ---------- on-phone transcription (Whisper, in a worker) ---------- */
@@ -450,7 +454,6 @@ async function sweep(){
 addEventListener("online", () => { sweepT(); sweep() });
 
 /* ---------- recording ---------- */
-const keepAudio = () => ls.get("ip-audio") !== "0";
 function engine(){
   const s = ls.get("ip-engine") || "auto";
   if (s === "live" && SR) return "live";
@@ -458,7 +461,7 @@ function engine(){
   if (isIOS || !SR) return canAudio ? "phone" : SR ? "live" : "none";
   return "live";
 }
-let recording = false, mode = null, rec = null, base = "", fin = "", interim = "", restarts = [], srEnded = null;
+let srDead = false, recording = false, mode = null, rec = null, base = "", fin = "", interim = "", restarts = [], srEnded = null;
 let mediaRec = null, chunks = [], stream = null, audioEnded = null, pendingAudio = null, wake = null, t0 = 0, tick = null;
 
 function setMic(state){
@@ -490,16 +493,18 @@ function startSR(){
       if (canAudio) { ls.set("ip-engine", "phone"); toast("Live speech is blocked here, so I've switched to recording on the phone. Tap the mic again.") }
       else micBlocked();
     } else if (e.error === "audio-capture" && mediaRec) {
-      ls.set("ip-audio", "0"); stopAudio(true);
-      toast("Your phone can't record and transcribe at once, so keeping recordings is now off.");
+      srDead = true; try { rec.abort() } catch {}
+      mode = "phone"; ls.set("ip-engine", "phone"); setMic("on");
+      $("partial").textContent = "Still recording. It gets written out after you stop.";
+      toast("Your phone can't show live text while recording, so it'll write it out after instead.");
     } else if (e.error === "network") toast("Live speech needs signal.");
   };
   rec.onend = () => {
     base = (base + fin + " " + interim).replace(/[ \t]+/g, " ").replace(/\s*$/, " ");
     fin = interim = ""; showText(); done();
     const now = Date.now(); restarts = restarts.filter(t => now - t < 10000);
-    if (recording && restarts.length < 6) { restarts.push(now); try { startSR() } catch { setTimeout(() => recording && startSR(), 300) } }
-    else if (recording) toast("Live speech keeps stopping. Try Settings › Voice › On this phone.");
+    if (recording && !srDead && restarts.length < 6) { restarts.push(now); try { startSR() } catch { setTimeout(() => recording && startSR(), 300) } }
+    else if (recording && !srDead) toast("Live text keeps stopping. The recording is still going.");
   };
   rec.start();
 }
@@ -520,6 +525,7 @@ async function startAudio(){
     mr.start(1000);
   } catch (e) {
     if (mode === "phone") { recording = false; clearInterval(tick); setMic("idle"); micBlocked() }
+    else toast("Couldn't start the recording, so only the text will be saved this time.");
   }
 }
 function stopAudio(discard){ if (mediaRec && mediaRec.state !== "inactive") { mediaRec._discard = discard; mediaRec.stop() } }
@@ -527,10 +533,10 @@ function showAtt(){ $("att").hidden = !pendingAudio || mode === "phone" }
 function startAll(){
   mode = engine();
   if (mode === "none") { txt.focus(); $("hint").textContent = "This browser can't use the mic. Tap the box and use the mic on your keyboard."; return }
-  recording = true; restarts = []; t0 = Date.now(); pendingAudio = null; $("att").hidden = true; $("hint").textContent = "";
+  recording = true; srDead = false; restarts = []; t0 = Date.now(); pendingAudio = null; $("att").hidden = true; $("hint").textContent = "";
   base = txt.value.trim() ? txt.value.replace(/\s*$/, " ") : "";
   setMic("on");
-  if (mode === "live") { try { startSR() } catch { toast("Couldn't start live speech.") } if (canAudio && keepAudio()) startAudio() }
+  if (mode === "live") { try { startSR() } catch { toast("Couldn't start live speech.") } if (canAudio) startAudio() }
   else { startAudio(); $("partial").textContent = "Talk away. It gets written out after you stop."; if (!ls.get("ip-model")) getWorker() && ask_w({ type: "load" }).catch(() => {}) }
   clearInterval(tick); tick = setInterval(() => recording && setMic("on"), 1000);
   navigator.wakeLock?.request("screen").then(w => wake = w).catch(() => {});
@@ -557,7 +563,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 
 async function saveNote(){
   const b = $("save"); b.disabled = true;
-  const wasPhone = recording && mode === "phone";
+  const wasPhone = recording && mode === "phone", dur = recording ? Math.round((Date.now() - t0) / 1000) : 0;
   await stopAll();
   b.disabled = false;
   const raw = txt.value.trim();
@@ -566,7 +572,7 @@ async function saveNote(){
   const audio = pendingAudio, needsT = !!audio && (wasPhone || (!raw && !!audio));
   if (audio) await op("audio", "readwrite", s => s.put(audio, id)).catch(() => toast("Recording too big to store. Saved the text."));
   const niche = $("to").value || UNSORTED; ls.set("ip-lastniche", niche);
-  await putNote({ id, niche, raw, title: "", idea: "", next: "", star: false, created: Date.now(), hasAudio: !!audio, err: "", terr: "" });
+  await putNote({ id, niche, raw, title: "", idea: "", next: "", star: false, created: Date.now(), hasAudio: !!audio, dur: audio ? dur : 0, err: "", terr: "" });
   txt.value = ""; ls.set("ip-draft", ""); pendingAudio = null; showAtt(); base = "";
   toast(needsT ? "Saved. Writing it out…" : "Saved.");
   if (needsT) queueT(id); else if (raw) tidy(id, true);
@@ -581,6 +587,44 @@ $("clear").addEventListener("click", async () => {
 });
 $("attx").addEventListener("click", () => { pendingAudio = null; showAtt() });
 txt.addEventListener("input", () => ls.set("ip-draft", txt.value));
+
+/* ---------- listening back ---------- */
+const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.5" height="15" rx="1"/><rect x="13.5" y="4.5" width="4.5" height="15" rx="1"/></svg>';
+const clock = s => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` };
+let player = null, playingId = null;
+function stopPlayer(){ if (player) { player.pause(); URL.revokeObjectURL(player.src) } player = null; playingId = null; updPlay() }
+function updPlay(){
+  for (const b of document.querySelectorAll('[data-act="play"]')) {
+    const id = b.closest(".card")?.dataset.id, n = notes.get(id); if (!n) continue;
+    const mine = id === playingId && player, playing = mine && !player.paused;
+    const total = n.dur || (mine && isFinite(player.duration) ? player.duration : 0);
+    b.innerHTML = (playing ? PAUSE : PLAY) + `<span>${playing ? "Pause" : "Play"}${mine && player.currentTime > 0 ? " · " + clock(player.currentTime) + (total ? " / " + clock(total) : "") : total ? " · " + clock(total) : ""}</span>`;
+  }
+}
+async function togglePlay(id){
+  if (playingId === id && player) { player.paused ? player.play().catch(() => {}) : player.pause(); return }
+  stopPlayer();
+  const blob = await getAudio(id);
+  if (!blob) { toast("That recording is missing."); return }
+  player = new Audio(URL.createObjectURL(blob)); playingId = id;
+  player.ontimeupdate = player.onplay = player.onpause = updPlay;
+  player.onended = () => { player.currentTime = 0; updPlay() };
+  player.play().catch(() => toast("Couldn't play that recording."));
+  updPlay();
+}
+async function shareAudio(n){
+  const blob = await getAudio(n.id);
+  if (!blob) { toast("That recording is missing."); return }
+  const ext = /mp4|m4a|aac/.test(blob.type) ? "m4a" : /webm/.test(blob.type) ? "webm" : /ogg/.test(blob.type) ? "ogg" : "audio";
+  const name = `${(n.title || "Voice note").replace(/[^\w\- ']+/g, "").trim().slice(0, 50) || "Voice note"} ${new Date(n.created).toLocaleDateString("en-CA")}.${ext}`;
+  const file = new File([blob], name, { type: blob.type || "audio/mp4" });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); return } catch (e) { if (e.name === "AbortError") return }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
 
 /* ---------- card actions (both pages) ---------- */
 let editing = null;
@@ -602,14 +646,11 @@ async function onCard(e){
     editing = id; $("eTitle").value = n.title || ""; $("eIdea").value = n.idea || ""; $("eNext").value = n.next || ""; $("eRaw").value = n.raw || "";
     $("edit").hidden = false;
   }
-  if (act === "play") {
-    const blob = await getAudio(id);
-    if (!blob) { toast("That recording is gone."); return }
-    const a = document.createElement("audio"); a.controls = true; a.src = URL.createObjectURL(blob);
-    b.closest(".meta").before(a); b.remove(); a.play().catch(() => {});
-  }
+  if (act === "play") togglePlay(id);
+  if (act === "share") shareAudio(n);
   if (act === "del") {
     const blob = n.hasAudio ? await getAudio(id) : null;
+    if (playingId === id) stopPlayer();
     await delNote(id); op("audio", "readwrite", s => s.delete(id)).catch(() => {});
     toast("Idea deleted.", async () => { if (blob) await op("audio", "readwrite", s => s.put(blob, id)).catch(() => {}); putNote(n) });
   }
@@ -671,7 +712,7 @@ $("starOnly").addEventListener("click", () => { starOnly = !starOnly; render() }
 
 /* ---------- settings, backup ---------- */
 function openSettings(){
-  $("key").value = key(); $("keepAudio").checked = keepAudio(); $("engine").value = ls.get("ip-engine") || "auto";
+  $("key").value = key(); $("engine").value = ls.get("ip-engine") || "auto";
   showModelState(); $("set").hidden = false;
 }
 document.addEventListener("click", e => {
@@ -680,7 +721,7 @@ document.addEventListener("click", e => {
 });
 $("sform").addEventListener("submit", e => {
   e.preventDefault();
-  ls.set("ip-key", $("key").value.trim()); ls.set("ip-audio", $("keepAudio").checked ? "1" : "0"); ls.set("ip-engine", $("engine").value);
+  ls.set("ip-key", $("key").value.trim()); ls.set("ip-engine", $("engine").value);
   $("set").hidden = true; render(); toast("Settings saved."); sweep();
 });
 $("dlModel").addEventListener("click", () => {
@@ -688,8 +729,12 @@ $("dlModel").addEventListener("click", () => {
   ask_w({ type: "load" }).then(() => { modelReady = true; ls.set("ip-model", "1"); showModelState(); toast("Speech model ready. Works offline now.") })
     .catch(err => $("modelState").textContent = "Download failed: " + err.message);
 });
-$("exp").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify({ app: "idea-pocket", v: 2, niches, notes: sorted() }, null, 1)], { type: "application/json" });
+const toData = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b) });
+$("exp").addEventListener("click", async () => {
+  toast("Packing up your ideas and recordings…");
+  const out = [];
+  for (const n of sorted()) { const a = n.hasAudio ? await getAudio(n.id) : null; out.push(a ? { ...n, audio: await toData(a) } : n) }
+  const blob = new Blob([JSON.stringify({ app: "idea-pocket", v: 3, niches, notes: out })], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = `ideas-backup-${new Date().toLocaleDateString("en-CA")}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -700,7 +745,13 @@ $("impFile").addEventListener("change", async e => {
   try {
     const d = JSON.parse(await f.text()); if (d.app !== "idea-pocket") throw 0;
     let added = 0;
-    for (const n of d.notes || []) if (n?.id && !notes.has(n.id)) { await putNote({ ...n, niche: n.niche || n.folder || UNSORTED, hasAudio: false }); added++ }
+    for (const raw of d.notes || []) {
+      if (!raw?.id || notes.has(raw.id)) continue;
+      const { audio, folder, ...n } = raw;
+      let has = false;
+      if (typeof audio === "string" && audio.startsWith("data:audio")) { try { const b = await (await fetch(audio)).blob(); await op("audio", "readwrite", s => s.put(b, n.id)); has = true } catch {} }
+      await putNote({ ...n, niche: n.niche || folder || UNSORTED, hasAudio: has }); added++;
+    }
     await setNiches([...new Set([...niches, ...(d.niches || d.folders || []).map(String).map(x => x === "Inbox" ? UNSORTED : x)])]);
     toast(`Restored ${added} idea${added === 1 ? "" : "s"}.`);
   } catch { toast("That isn't an Idea Pocket backup.") }
