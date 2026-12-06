@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>44th Floor, Fifth Avenue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: quiet, late, a little lonely; the interface whispers so the city can talk.
+IDEA: the card a building concierge leaves on the counter: where you are, what time it is, how to use the place.
+PICTURE: the live scene itself, full bleed; the card sits over it, small and low.
+COLOUR and TYPE: night ink with sodium-orange accent; Inter Tight, four sizes.
+LAYOUT: card bottom-left on desktop, full-width bottom sheet under 600px; HUD is one dot and one line.
+*/
+:root{color-scheme:dark;--ink:#efe9e1;--dim:#b6ab9f;--faint:#7d746b;--card:rgba(14,12,12,.72);--line:rgba(239,233,225,.12);--accent:#ffb35c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#070606;color:var(--ink);overflow:hidden;font:16px/1.55 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#overlay{position:fixed;inset:0;display:flex;align-items:flex-end;padding:clamp(16px,4vw,48px);background:radial-gradient(120% 90% at 20% 100%,rgba(5,4,4,.85),rgba(5,4,4,.25) 60%,rgba(5,4,4,.05));transition:opacity .9s ease}
+#overlay.hidden{opacity:0;pointer-events:none}
+#overlay.paused{opacity:1;pointer-events:auto}
+.card{width:min(460px,100%);background:var(--card);backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:26px 26px 22px}
+.where{font-size:13px;color:var(--dim);margin:0 0 6px}
+h1{font-size:clamp(30px,4.4vw,40px);line-height:1.05;font-weight:600;margin:0 0 10px;text-wrap:balance;letter-spacing:-.01em}
+.wx{font-size:16px;color:var(--dim);margin:0 0 18px}
+.wx b{color:var(--accent);font-weight:500}
+.track{height:3px;border-radius:2px;background:var(--line);overflow:hidden;margin:0 0 8px}
+#bar{height:100%;width:0;background:var(--accent);transition:width .3s ease}
+#status{font-size:13px;color:var(--faint);margin:0 0 18px;min-height:1.5em}
+#enter{appearance:none;border:0;border-radius:10px;background:var(--accent);color:#1a1008;font:600 16px/1 "Inter Tight",system-ui,sans-serif;padding:0 22px;height:48px;cursor:pointer;width:100%}
+#enter:disabled{background:#3a332d;color:var(--faint);cursor:progress}
+#enter:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:18px 0 0;font-size:13px;color:var(--dim)}
+dt{color:var(--ink);font-weight:500;white-space:nowrap}
+dd{margin:0}
+.note{font-size:13px;color:var(--faint);margin:16px 0 0;border-top:1px solid var(--line);padding-top:12px}
+#cross{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:rgba(255,245,235,.55);pointer-events:none}
+#hint{position:fixed;left:0;right:0;bottom:9vh;text-align:center;font-size:14px;color:rgba(255,245,235,.8);text-shadow:0 1px 8px #000;pointer-events:none}
+#toast{position:fixed;left:50%;top:28px;transform:translate(-50%,-10px);font-size:14px;background:var(--card);border:1px solid var(--line);padding:8px 14px;border-radius:999px;opacity:0;transition:.35s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-height:700px){.card{padding:18px 22px 16px}dl{gap:2px 12px;margin-top:12px}.note{display:none}h1{font-size:30px}.wx{margin-bottom:12px}}
+.card{max-height:calc(100dvh - 24px);overflow:auto}
+@media(max-width:600px){#overlay{padding:0}.card{width:100%;border-radius:16px 16px 0 0;padding:22px 18px 20px}dl{display:none}}
+@media(prefers-reduced-motion:reduce){#overlay,#toast,#bar{transition:none}}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="cross" hidden></div>
+<div id="hint"></div>
+<div id="toast"></div>
+<div id="overlay">
+  <div class="card">
+    <p class="where">Fifth Avenue at West 12th Street, Greenwich Village</p>
+    <h1>44th floor, with the rain coming down</h1>
+    <p class="wx">Sunday, December 6 · <b>11:47 pm</b> · heavy rain, 9°C, wind from the southeast</p>
+    <div class="track"><div id="bar"></div></div>
+    <p id="status">Starting…</p>
+    <button id="enter" disabled>Building the city…</button>
+    <dl>
+      <dt>Mouse</dt><dd>look around (click to capture)</dd>
+      <dt>W A S D</dt><dd>walk, hold Shift to walk faster</dd>
+      <dt>E</dt><dd>slide a balcony door open or shut</dd>
+      <dt>L</dt><dd>lamps on and off</dd>
+      <dt>C</dt><dd>change the Empire State Building's lights</dd>
+      <dt>M · Q · Esc</dt><dd>mute · render scale · let go of the mouse</dd>
+    </dl>
+    <p class="note">Uptown is through the north glass; the Empire State Building is straight up Fifth. For One World Trade, go out on the balcony and walk to the south end. Everything is generated in your browser: no photos, no recordings. Headphones help.</p>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
