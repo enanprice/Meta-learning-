@@ -63,6 +63,14 @@ button{cursor:pointer}
 .txt{margin:0;font-size:17px;white-space:pre-wrap}
 .txt.wait{color:var(--mute);font-style:italic}
 .next{margin:0;font-size:15px;padding:8px 12px;border-radius:10px;background:var(--soft)}
+.exp{margin:0;font-size:17px}
+.why{margin:0;font-size:15px;color:var(--mute)}
+details{font-size:15px;color:var(--mute)}
+summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
+.said{margin:4px 0 0;white-space:pre-wrap;color:var(--ink);opacity:.85;font-size:16px}
+.xbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--red);background:none;color:var(--red);font-weight:700;font-size:15px}
+.xbtn.solid{background:var(--red);color:#fff}
+.dlg input[type=password]{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;font-size:16px;background:var(--bg);color:var(--ink)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:650;font-size:15px;font-variant-numeric:tabular-nums}
 .pbtn svg{width:18px;height:18px}
@@ -138,6 +146,8 @@ button{cursor:pointer}
 
 <div id="edit" class="dlg" hidden><form id="eform"><h3>Edit note</h3><label>What you said<textarea id="eRaw"></textarea></label><div class="row"><button type="button" class="btn" data-close>Cancel</button><button class="btn go">Save</button></div></form></div>
 
+<div id="paste" class="dlg" hidden><form id="pform"><h3>Paste Claude's answer</h3><p>In Claude, press and hold its answer, tap Copy, then paste it here.</p><textarea id="pText" aria-label="Claude's answer"></textarea><div class="row"><button type="button" class="btn" data-close>Cancel</button><button class="btn go">Save</button></div></form></div>
+
 <div id="nm" class="dlg" hidden><form id="nform">
   <h3>Topics</h3>
   <p>Make a tab for each kind of idea: Business, Music, YouTube… Deleting a topic moves its notes to Unsorted.</p>
@@ -153,6 +163,10 @@ button{cursor:pointer}
   <p id="modelState"></p>
   <hr>
   <p>Notes and recordings live on this phone only. Download a backup now and then (it includes the recordings).</p>
+  <hr>
+  <p><b>Explain automatically (optional).</b> Normally “Explain this idea” opens your Claude app for free. If you'd rather every note gets explained on its own, paste a Claude API key here. It comes from console.anthropic.com (separate pay-as-you-go account, about 1p per idea). It stays on this phone.</p>
+  <input id="key" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Claude API key">
+  <hr>
   <div class="row left"><button type="button" id="exp" class="btn">Download backup</button><button type="button" id="imp" class="btn">Restore</button></div>
   <input id="impFile" type="file" accept="application/json,.json" hidden>
   <div class="row"><button type="button" class="btn go" data-close>Done</button></div>
@@ -174,7 +188,7 @@ button{cursor:pointer}
    It may be async (call your own API). Errors are caught and ignored.
    ===================================================================== */
 async function pairAI(note){
-  return null;
+  return key() ? explainWithClaude(note) : null;   // swap in your own AI here
 }
 
 const $ = id => document.getElementById(id);
@@ -200,7 +214,7 @@ const op = (store, mode, fn) => new Promise((res, rej) => {
 });
 const getAudio = id => op("audio", "readonly", s => s.get(id)).catch(() => null);
 let notes = new Map(), topics = [UNSORTED], cur = "All";
-const busyT = new Set();
+const busyT = new Set(), busyA = new Set();
 async function putNote(n){ notes.set(n.id, n); render(); try { await op("notes", "readwrite", s => s.put(n)) } catch { toast("Couldn't save. Is the phone out of storage?") } }
 async function delNote(id){ notes.delete(id); render(); await op("notes", "readwrite", s => s.delete(id)).catch(() => {}); await op("audio", "readwrite", s => s.delete(id)).catch(() => {}) }
 async function setTopics(l){ topics = [UNSORTED, ...l.filter(x => x !== UNSORTED)]; render(); await op("meta", "readwrite", s => s.put(topics, "folders")).catch(() => {}) }
@@ -223,19 +237,26 @@ function when(ts){
   return diff === 0 ? "Today, " + t : diff === 1 ? "Yesterday, " + t : d.toLocaleDateString([], { day: "numeric", month: "short", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" }) + ", " + t;
 }
 function card(n){
-  const tr = busyT.has(n.id);
-  const body = n.raw ? `<p class="txt">${esc(n.idea || n.raw)}</p>`
-    : `<p class="txt wait">${tr ? "Writing it out…" : esc(n.terr || "Waiting to be written out.")}</p>`;
+  const tr = busyT.has(n.id), ex = busyA.has(n.id), explained = !!(n.title || n.idea);
+  let body;
+  if (!n.raw) body = `<p class="txt wait">${tr ? "Writing it out…" : esc(n.terr || "Waiting to be written out.")}</p>`;
+  else if (explained) body = `${n.idea ? `<p class="exp">${esc(n.idea)}</p>` : ""}${n.why ? `<p class="why"><b>Why it matters:</b> ${esc(n.why)}</p>` : ""}${n.next ? `<p class="next"><b>First step:</b> ${esc(n.next)}</p>` : ""}`;
+  else body = `<p class="txt">${esc(n.raw)}</p>`;
+  let xb = "";
+  if (n.raw && ex) xb = `<p class="txt wait">Explaining…</p>`;
+  else if (n.raw && !explained) xb = `<div class="row"><button class="xbtn solid" data-act="explain">Explain this idea</button>${n.asked && !key() ? `<button class="xbtn" data-act="paste">Paste Claude's answer</button>` : ""}</div>`;
   const opts = topics.map(f => `<option ${f === topicOf(n) ? "selected" : ""}>${esc(f)}</option>`).join("");
   return `<article class="card" data-id="${esc(n.id)}">
     ${n.title ? `<h3>${esc(n.title)}</h3>` : ""}
     ${body}
-    ${n.next ? `<p class="next"><b>Next:</b> ${esc(n.next)}</p>` : ""}
+    ${xb}
     ${n.hasAudio ? `<div class="row"><button class="pbtn" data-act="play">${PLAY}<span>Play${n.dur ? " · " + clock(n.dur) : ""}</span></button></div>` : ""}
+    ${explained && n.raw ? `<details><summary>What you said</summary><p class="said">${esc(n.raw)}</p></details>` : ""}
     <div class="meta"><time>${esc(when(n.created))}</time>
       <select data-act="move" aria-label="Topic">${opts}</select>
       ${n.hasAudio && !n.raw && !tr ? `<button data-act="trans" class="go">Write it out</button>` : ""}
       ${n.hasAudio ? `<button data-act="share">Save audio</button>` : ""}
+      ${explained ? `<button data-act="explain">Explain again</button>` : ""}
       <button data-act="edit">Edit</button>
       <button data-act="del">Delete</button></div>
   </article>`;
@@ -253,7 +274,7 @@ function render(){
     .map(([f, c]) => `<button class="t" role="tab" data-f="${esc(f)}" aria-selected="${f === cur}">${esc(f)}<small>${c}</small></button>`).join("")
     + `<button class="t add" id="newT" aria-label="Add topic">+ Topic</button>`;
   const q = $("q").value.trim().toLowerCase();
-  const shown = all.filter(n => (cur === "All" || topicOf(n) === cur) && (!q || [n.title, n.idea, n.next, n.raw].join(" ").toLowerCase().includes(q)));
+  const shown = all.filter(n => (cur === "All" || topicOf(n) === cur) && (!q || [n.title, n.idea, n.why, n.next, n.raw].join(" ").toLowerCase().includes(q)));
   $("list").innerHTML = shown.length ? shown.map(card).join("")
     : `<div class="empty"><b>${all.length ? "Nothing here yet" : "No ideas yet"}</b>${all.length ? (q ? "Nothing matches that search." : `Pick “${esc(cur)}” as the topic before you record, or move notes here from their card.`) : "Go to Record and tap the button."}</div>`;
   if (playingId) updPlay();
@@ -321,12 +342,73 @@ async function transcribe(id){
     if (latest) await putNote({ ...latest, terr: offline ? "Will be written out once you have signal (one-time download)." : "Couldn't write this out: " + e.message + ". Tap Play to listen." });
   } finally { busyT.delete(id); render() }
 }
-async function runAI(id){
+async function runAI(id, loud){
+  const n = notes.get(id); if (!n || busyA.has(id)) return;
+  busyA.add(id); render();
   try {
-    const n = notes.get(id); if (!n) return;
     const add = await pairAI({ ...n });
+    busyA.delete(id);
     if (add && typeof add === "object") { const latest = notes.get(id); if (latest) await putNote({ ...latest, ...add, id }) }
-  } catch (e) { console.warn("pairAI failed", e) }
+  } catch (e) { console.warn("pairAI failed", e); if (loud) toast(e.message || "Couldn't explain that one.") }
+  finally { busyA.delete(id); render() }
+}
+
+/* ---------- explaining ideas ---------- */
+const key = () => (ls.get("ip-key") || "").trim();
+const FORMAT = `Reply in exactly this format, nothing else:
+TITLE: a 3 to 7 word name for the idea
+IDEA: what the idea actually is, in two or three plain sentences
+WHY: who it's for or why it might matter, in one sentence
+STEP: one small first step I could take this week`;
+const explainPrompt = (n, fmt = FORMAT) => `Here's a voice note I recorded while walking, transcribed by my phone, so there may be filler words and mis-heard words. Explain the idea back to me plainly. Don't add ideas I didn't have and don't hype it.
+
+${fmt}
+
+Voice note:
+"""${n.raw.slice(0, 15000)}"""`;
+function parseAnswer(t){
+  const grab = k => (t.match(new RegExp("^[\\s*#]*" + k + "[\\s*]*:[\\s*]*([\\s\\S]+?)\\s*(?=^[\\s*#]*(?:TITLE|IDEA|WHY|STEP)[\\s*]*:|(?![\\s\\S]))", "im")) || [])[1]?.replace(/\*\*/g, "").trim() || "";
+  const out = { title: grab("TITLE").slice(0, 90), idea: grab("IDEA").slice(0, 800), why: grab("WHY").slice(0, 300), next: grab("STEP").slice(0, 300) };
+  if (!out.title && !out.idea) out.idea = t.trim().slice(0, 1200);
+  return out;
+}
+const SCHEMA = { type: "object", additionalProperties: false, required: ["title", "idea", "why", "next"],
+  properties: { title: { type: "string" }, idea: { type: "string" }, why: { type: "string" }, next: { type: "string" } } };
+async function explainWithClaude(n){
+  if (!navigator.onLine) throw new Error("No signal. Tap Explain again later.");
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": key(), "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true", "anthropic-beta": "server-side-fallback-2026-07-01" },
+    body: JSON.stringify({ model: "claude-opus-5-5", max_tokens: 4000, fallbacks: "default",
+      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
+      messages: [{ role: "user", content: explainPrompt(n, "Fill in: title (3 to 7 words), idea (what the idea actually is, two or three plain sentences), why (who it's for or why it might matter, one sentence), next (one small first step for this week).") }] })
+  });
+  const data = await res.json().catch(() => null);
+  if (res.status === 401) throw new Error("Claude rejected the API key. Check it in Settings.");
+  if (!res.ok) throw new Error(/credit/i.test(data?.error?.message || "") ? "Your Anthropic account is out of credit." : "Couldn't reach Claude (" + res.status + ").");
+  if (data.stop_reason === "refusal") throw new Error("Claude declined to explain this one.");
+  const r = JSON.parse(data.content.find(b => b.type === "text")?.text || "{}");
+  return { title: String(r.title || "").slice(0, 90), idea: String(r.idea || "").slice(0, 800), why: String(r.why || "").slice(0, 300), next: String(r.next || "").slice(0, 300) };
+}
+async function explainInApp(n){
+  const p = explainPrompt(n);
+  try { await navigator.clipboard.writeText(p) } catch {}
+  const a = document.createElement("a"); a.href = "https://claude.ai/new?q=" + encodeURIComponent(p); a.target = "_blank"; a.rel = "noopener"; a.click();
+  await putNote({ ...n, asked: true });
+  toast("In Claude, copy its answer, then come back and tap “Paste Claude's answer”.");
+}
+let pasting = null;
+async function pasteAnswer(n){
+  let t = "";
+  try { t = await navigator.clipboard.readText() } catch {}
+  if (/^[\s*#]*(TITLE|IDEA)[\s*]*:/im.test(t) && !t.includes('"""')) return savePasted(n, t);
+  pasting = n.id; $("pText").value = ""; $("paste").hidden = false; $("pText").focus();
+}
+async function savePasted(n, t){
+  const latest = notes.get(n.id); if (!latest || !t.trim()) return;
+  await putNote({ ...latest, ...parseAnswer(t), asked: false });
+  toast("Explanation saved.");
 }
 let tq = Promise.resolve();
 const queueT = id => tq = tq.then(() => transcribe(id)).catch(() => {});
@@ -427,6 +509,8 @@ $("list").addEventListener("click", async e => {
   if (act === "play") togglePlay(id);
   if (act === "share") shareAudio(n);
   if (act === "trans") queueT(id);
+  if (act === "explain") key() ? runAI(id, true) : explainInApp(n);
+  if (act === "paste") pasteAnswer(n);
   if (act === "edit") { editing = id; $("eRaw").value = n.idea || n.raw || ""; $("edit").hidden = false }
   if (act === "del") {
     if (playingId === id) stopPlayer();
@@ -487,9 +571,11 @@ $("q").addEventListener("input", render);
 
 /* ---------- settings, backup ---------- */
 document.addEventListener("click", e => {
-  if (e.target.closest('[data-open="set"]')) { showModelState(); $("set").hidden = false }
+  if (e.target.closest('[data-open="set"]')) { showModelState(); $("key").value = key(); $("set").hidden = false }
   const c = e.target.closest("[data-close]"); if (c) { const d = c.closest(".dlg"); d.hidden = true; if (d.id === "dlg") onNo?.() }
 });
+$("key").addEventListener("change", () => { ls.set("ip-key", $("key").value.trim()); render(); if (key()) toast("Key saved. New notes get explained automatically.") });
+$("pform").addEventListener("submit", e => { e.preventDefault(); $("paste").hidden = true; const n = notes.get(pasting); if (n) savePasted(n, $("pText").value) });
 $("dlModel").addEventListener("click", () => {
   $("modelState").textContent = "Starting download…";
   callW({ type: "load" }).then(() => { ls.set("ip-model", "1"); showModelState(); toast("Speech is ready, even offline.") })
