@@ -7,9 +7,9 @@ iPhone web app for capturing ideas by voice or text. It spots an idea you've had
 **Never call it free.** It will be paid in some form. Pricing is parked until the owner brings it back.
 
 ## The approach
-- One recurring character: **Norman**, a small clay man with total confidence in bad ideas. The narrator treats him like a rare animal ("the human" when speaking of him as a species). Label: "Norman. Adult male. Nocturnal." Running joke: "soup, but for the car".
-- Norman saves ideas in Twiceover, not a Notes app, or the repeat-spotting payoff makes no sense.
-- Phone screens must match the real app. The app can't suggest a first step until the AI key is added, so for now Norman types his own.
+- One recurring character: **Clayton**, a small clay man with total confidence in bad ideas. The narrator treats him like a rare animal ("the human" when speaking of him as a species). Label: "Clayton. Adult male. Nocturnal." Running joke: "soup, but for the car".
+- Clayton saves ideas in Twiceover, not a Notes app, or the repeat-spotting payoff makes no sense.
+- Phone screens must match the real app. The app can't suggest a first step until the AI key is added, so for now Clayton types his own.
 - One loop per episode: idea, certainty, Twiceover's verdict, small real result.
 - Results stay small and honest. No riches, no hustle talk, no guilt, no mocking anyone's idea. The joke is the confidence, never the person.
 - Every video must pass: "would this still work without Twiceover?" For about 3 in 5, the answer should be no.
@@ -17,7 +17,7 @@ iPhone web app for capturing ideas by voice or text. It spots an idea you've had
 - Don't open with a logo or pitch. Never show the app doing something it doesn't do.
 
 ## Craft
-15 to 30 seconds. Premise clear in 2 seconds. Something changes every 2 to 4 seconds. Voice plus burned-in captions. End loops into the start. Clay or cartoon, never realistic AI people. Generic narrator: never imitate or name a real one. Text stays out of the top 260px, bottom 420px, left 90px and right 120px of 1080x1920.
+Aim for 35 to 45 seconds for story episodes (owner's choice; the data favours 15 to 30, so every second must earn its place). Premise clear in 2 seconds. Something changes every 2 to 4 seconds. Voice plus burned-in captions. End loops into the start. Clay or cartoon, never realistic AI people. Generic British narrator: never imitate or name a real one. He starts hushed and professional, then loses his patience: he has been hiding in Clayton's houseplant since March. He is angry about the repetition, never at Clayton's intelligence, and secretly fond of him. Never explain the clay pun in the name. Text stays out of the top 260px, bottom 420px, left 90px and right 120px of 1080x1920.
 
 ## Account
 @giveitatwiceover (availability not checked; backup is the exact app name). Same on TikTok, Instagram, YouTube, Threads.
