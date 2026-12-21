@@ -7,7 +7,9 @@ iPhone web app for capturing ideas by voice or text. It spots an idea you've had
 **Never call it free.** It will be paid in some form. Pricing is parked until the owner brings it back.
 
 ## The approach
-- One recurring character: **the Human**, a small clay person with total confidence in bad ideas. The narrator treats them like a rare animal.
+- One recurring character: **Norman**, a small clay man with total confidence in bad ideas. The narrator treats him like a rare animal ("the human" when speaking of him as a species). Label: "Norman. Adult male. Nocturnal." Running joke: "soup, but for the car".
+- Norman saves ideas in Twiceover, not a Notes app, or the repeat-spotting payoff makes no sense.
+- Phone screens must match the real app. The app can't suggest a first step until the AI key is added, so for now Norman types his own.
 - One loop per episode: idea, certainty, Twiceover's verdict, small real result.
 - Results stay small and honest. No riches, no hustle talk, no guilt, no mocking anyone's idea. The joke is the confidence, never the person.
 - Every video must pass: "would this still work without Twiceover?" For about 3 in 5, the answer should be no.
