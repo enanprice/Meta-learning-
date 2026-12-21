@@ -77,7 +77,7 @@ This name does two jobs. It carries the whole product name, and "give it a twice
 
 **None of these names has been checked for availability or trademarks.** Check the same spelling on TikTok, Instagram, YouTube and Threads before posting. At 16 letters it fits TikTok's 24-character limit ([TikTok](https://support.tiktok.com/en/getting-started/setting-up-your-profile/changing-your-username)). Then say it aloud to five people and ask them to type it. If several get it wrong, use the exact product name.
 
-Bio: **"By the maker of Twiceover, the free iPhone app for ideas you keep having."**
+Bio: **"By the maker of Twiceover, the iPhone app for ideas you keep having."**
 
 **The labelling rule in plain words:** if a video shows, names or pushes your app, tell people in that video that it's yours. The bio alone isn't enough. UK guidance says to make the connection known and clearly label those posts as ads ([GOV.UK](https://www.gov.uk/government/publications/social-media-endorsements-guide-for-influencers/social-media-endorsements-being-transparent-with-your-followers)). US guidance says to disclose ownership when it isn't clear, and that a profile mention isn't enough ([FTC](https://www.ftc.gov/business-guidance/resources/ftcs-endorsement-guides-what-people-are-asking)). In practice, for every type A and C video:
 
