@@ -2,6 +2,13 @@
 
 Read this first in any session about Twiceover content. Decided 21 December 2026. Details and sources: `reports/` and `marketing/`. Where they disagree with this page, this page wins.
 
+## Update: the Clayton series starts without the app (this overrides anything below)
+- Proposed 21 December 2026, prompted by the owner's instinct. Early episodes don't show or name Twiceover, so they carry no "Ad" label. Handle and bio still say who makes it.
+- Every episode must be about a problem Twiceover solves (same idea again, lost, never started, too shy to say). Not general comedy.
+- The narrator does the app's job by hand: he keeps a field notebook of every time Clayton has the idea. At launch Clayton gets Twiceover, and the narrator can finally leave the plant.
+- Plain demos of the real app go on the same account as separate, labelled videos.
+- Cost: early episodes show whether people like Clayton, not whether they want the app.
+
 ## The product
 iPhone web app for capturing ideas by voice or text. It spots an idea you've had before, brings ideas back for a second look (Start it / Later / Drop it) and helps you pick a small first step.
 **Never call it free.** It will be paid in some form. Pricing is parked until the owner brings it back.
