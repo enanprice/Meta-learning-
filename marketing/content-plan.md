@@ -1,6 +1,6 @@
 # Content plan: build an audience now, launch the app later
 
-> **Updated 21 December 2026:** two pieces of advice below are replaced by `reports/Startup video formats that win users.md`. Don't hide the app for 6 weeks: make it the punchline in about 3 videos out of 5. And do use the product's name in the handle, with a bio that says you make it. The hooks, facts and launch steps still stand.
+> **Replaced 22 December 2026 by `BRIEF.md`.** Kept for its hooks and facts only. Ignore its schedule, the advice to hide the app, the handle advice and the "wait for followers, then open a waitlist" plan.
 
 Written 21 December 2026 from five research reports (in `research/`). Every fact below that you might say on camera has a source in those reports. Anything marked **(check)** rests on one weak source, so verify it before you post it.
 
