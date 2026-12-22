@@ -2,14 +2,13 @@
 
 Approved on 22 Dec 2026. App code: `enanprice/idea-pocket`, folder `pocket/`.
 
-Done: Recently deleted (30 days, Library). Expand an idea: questions, then a plan, inside "Dig deeper" (22 Dec 2026). New idea fly-in: "Watch it land" after saving (22 Dec 2026).
+Done: Recently deleted (30 days, Library). Expand an idea: questions, then a plan, inside "Dig deeper" (22 Dec 2026). New idea fly-in: "Watch it land" after saving (22 Dec 2026). Suggested topic, one tap (22 Dec 2026; free, on the phone, no AI).
 
 Still to do on expand: the server needs the Anthropic key, then try about ten real ideas and tune the wording of `askQuestions` and `makePlan` in `pocket/supabase/functions/transcribe/index.ts`. The questions have only been tested with made-up answers.
 
 To build, in this order unless told otherwise:
-1. Suggested topic, one tap to accept.
-2. Swipe cards in Look again.
-3. Full export with the recordings.
-4. Record button light that follows your voice.
+1. Swipe cards in Look again.
+2. Full export with the recordings.
+3. Record button light that follows your voice.
 
 Rules that stay: AI keys only on the server, sign-in needed, daily limits per person, never log what was said.
