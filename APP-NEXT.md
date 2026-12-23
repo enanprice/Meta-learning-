@@ -8,6 +8,6 @@ Moon sizes stay on one phone until this is run in Supabase (it's also in `pocket
 
 Still to do on expand: the server needs the Anthropic key, then try about ten real ideas and tune the wording of `askQuestions` and `makePlan` in `pocket/supabase/functions/transcribe/index.ts`. The questions have only been tested with made-up answers.
 
-To build: nothing left on the approved list. Next is testing on a real iPhone: fly-in smoothness, swipe feel, planets and moons, saving the .zip.
+To build: nothing left on the approved list. Confirmed on a real iPhone (23 Dec 2026): record light, galaxy smoothness, swipe cards, the "Save everything" .zip opens. Next: 3 testers, then the other 12. Not yet tried on the phone: signing in with a second email, deleting an idea and bringing it back.
 
 Rules that stay: AI keys only on the server, sign-in needed, daily limits per person, never log what was said.
