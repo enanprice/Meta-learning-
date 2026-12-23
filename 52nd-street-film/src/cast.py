@@ -130,7 +130,7 @@ def camera():
     yaw=math.radians(49.5); pit=math.radians(-9.6); d=Vector((math.sin(yaw)*math.cos(pit),math.cos(yaw)*math.cos(pit),math.sin(pit))); o.rotation_euler=(d.to_track_quat('-Z','Y').to_matrix()@Matrix.Rotation(math.radians(-.7),3,'Z')).to_euler()
     c.lens=30.5; c.dof.use_dof=True; c.dof.focus_distance=22; c.dof.aperture_fstop=6.3; c.dof.aperture_blades=7; c.clip_start=.02; c.clip_end=600; return o
 def world():
-    w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; b=w.node_tree.nodes['Background']; b.inputs[0].default_value=(.17,.19,.25,1); b.inputs[1].default_value=.055; w.mist_settings.start=8; w.mist_settings.depth=260; w.mist_settings.falloff='LINEAR'
+    w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; b=w.node_tree.nodes['Background']; b.inputs[0].default_value=(.13,.17,.28,1); b.inputs[1].default_value=.030; w.mist_settings.start=8; w.mist_settings.depth=260; w.mist_settings.falloff='LINEAR'
 def settings(w,h,spp,noise=.02,b=(4,1,3,5,8)):
     r=S.render; r.engine='CYCLES'; c=S.cycles; r.resolution_x=w; r.resolution_y=h; r.resolution_percentage=100; c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=noise; c.adaptive_min_samples=min(12,spp)
     c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='ACCURATE'

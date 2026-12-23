@@ -5,25 +5,28 @@ import mocap
 R=random.Random(52)
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 YF=17.2; CURB_N=3.4; CURB_F=13.2; KH=.15
-WARM=(1,.62,.30); TUNG=(1,.70,.40); RED=(1,.055,.02); AMB=(1,.30,.045); ROSE=(1,.10,.12); TEAL=(.10,.85,.75); GOLD=(1,.52,.14); GRN=(.12,1,.28)
+WARM=(1,.62,.30); TUNG=(1,.70,.40); RED=(1,.055,.02); AMB=(1,.30,.045); ROSE=(1,.10,.12); TEAL=(.10,.85,.75); GOLD=(1,.52,.14); GRN=(.12,1,.28); MINT=(.20,1,.48); WHT=(1,.80,.62)
 # ---------- materials
-road=pbr('road','asphalt_02',(.72,.69,.66),.9,.9,.35,wet=1.75,dark=.19); walk=pbr('walk','concrete_floor_worn_001',(.62,.58,.53),1,.8,.45,wet=.8,dark=.42); kerb=pbr('kerb','concrete_slab_wall',(.55,.53,.50),.8,.6,.5)
-brown=[pbr('stone%d'%i,'plastered_wall_04',c,.95,.9,.55) for i,c in enumerate([(.36,.21,.14),(.42,.27,.18),(.30,.20,.15)])]
+road=pbr('road','asphalt_02',(.72,.69,.66),.9,.9,.35,wet=1.75,dark=.105); walk=pbr('walk','concrete_floor_worn_001',(.62,.58,.53),1,.8,.45,wet=1.0,dark=.36); kerb=pbr('kerb','concrete_slab_wall',(.55,.53,.50),.8,.6,.5)
+brown=[pbr('stone%d'%i,'plastered_wall_04',c,.95,.9,.55) for i,c in enumerate([(.25,.15,.105),(.29,.19,.13),(.21,.145,.11)])]
 bricks=[pbr('brA','red_brick_03',(.80,.62,.55),1,1.2,.55),pbr('brB','brown_brick_02',(.80,.68,.58),1,1.2,.5),pbr('brC','dark_brick_wall',(.95,.72,.62),1,1.2,.5),pbr('brD','factory_brick',(.72,.60,.52),1,1.2,.55),pbr('brE','yellow_brick',(.62,.52,.42),1,1.1,.6),pbr('brF','painted_brick',(.62,.52,.42),1,1.1,.6)]
-lime=pbr('lime','large_sandstone_blocks_01',(.62,.56,.47),1,.8,.55); trim=pbr('trim','painted_concrete',(.50,.44,.36),.9,.6,.5)
-brown[1]=pbr('stone1b','large_sandstone_blocks_01',(.36,.235,.17),.95,.45,.35,scale=1.15,sat=.35,flatten=.72)
-iron=flat('iron',(.018,.017,.016),.45,.2,bump=.1); chrome=flat('chrome',(.75,.75,.74),.12,1,.1); brass=flat('brass',(.62,.42,.16),.22,1,.3)
-wdark=flat('wdark',(.035,.018,.010),.28,coat=.4,bump=.05); wgreen=flat('wgreen',(.012,.035,.024),.30,coat=.4); wred=flat('wred',(.12,.012,.008),.30,coat=.4); wcream=flat('wcream',(.42,.35,.25),.45,noise=.4,bump=.1); black=flat('black',(.012,.011,.010),.35)
-enamel=flat('enamel',(.030,.012,.010),.3,.0,.4,coat=.3); enamelb=flat('enamelb',(.012,.018,.030),.3,.0,.4,coat=.3); tin=pbr('tin','rusty_painted_metal',(.35,.33,.30),.8,.8,.5)
+lime=pbr('lime','large_sandstone_blocks_01',(.44,.39,.32),1,.9,.62); trim=pbr('trim','painted_concrete',(.34,.29,.23),.9,.7,.62)
+brown[1]=pbr('stone1b','large_sandstone_blocks_01',(.27,.175,.125),.95,.75,.62,scale=1.15,sat=.35,flatten=.72)
+soggy=flat('soggy',(.17,.15,.12),.35,noise=.5); iron=flat('iron',(.018,.017,.016),.45,.2,bump=.1); chrome=flat('chrome',(.75,.75,.74),.12,1,.1); brass=flat('brass',(.62,.42,.16),.22,1,.3)
+wdark=flat('wdark',(.035,.018,.010),.28,coat=.4,bump=.05); wgreen=flat('wgreen',(.012,.035,.024),.30,coat=.4); wred=flat('wred',(.12,.012,.008),.55,coat=.1); wcream=flat('wcream',(.42,.35,.25),.45,noise=.4,bump=.1); black=flat('black',(.012,.011,.010),.35)
+enamel=flat('enamel',(.030,.012,.010),.66,.0,.4,spec=.3); enamelb=flat('enamelb',(.012,.018,.030),.66,.0,.4,spec=.3); tin=pbr('tin','rusty_painted_metal',(.35,.33,.30),.8,.8,.5)
 dk=flat('dark',(.006,.005,.005),.8); cream=flat('creampaint',(.55,.46,.30),.5,noise=.35)
 PANE=pane(); vest=flat('vest',(.20,.045,.028),.6)
 def cloth(name,a,b=None,trans=.25,stripe=.25):
-    n=N(name); p=n.a('ShaderNodeBsdfDiffuse'); t=n.a('ShaderNodeBsdfTranslucent'); m=n.a('ShaderNodeMixShader'); m.inputs[0].default_value=trans
+    canvas=name.startswith(('canv','strip')); n=N(name); p=n.a('ShaderNodeBsdfPrincipled'); t=n.a('ShaderNodeBsdfTranslucent'); m=n.a('ShaderNodeMixShader'); m.inputs[0].default_value=trans; p.inputs['Roughness'].default_value=.42 if canvas else .9; p.inputs['Specular IOR Level'].default_value=.45 if canvas else .15; p.inputs['Sheen Weight'].default_value=0 if canvas else .2
     uv=n.a('ShaderNodeUVMap').outputs[0]; geo=n.a('ShaderNodeNewGeometry').outputs['Position']; g=n.ramp(n.noise(geo,2.5,5),[(.3,.5),(.7,1.)])
     if b:
         x=n.a('ShaderNodeSeparateXYZ'); n.l(uv,x.inputs[0]); k=n.math('GREATER_THAN',n.math('PINGPONG',x.outputs[0],stripe),stripe/2); mx=n.a('ShaderNodeMix',data_type='RGBA'); n.l(k,mx.inputs[0]); mx.inputs[6].default_value=(*a,1); mx.inputs[7].default_value=(*b,1); c=n.mul(mx.outputs[2],g)
     else: c=n.mul(g,a)
-    n.l(c,p.inputs[0]); n.l(c,t.inputs[0]); n.l(p.outputs[0],m.inputs[1]); n.l(t.outputs[0],m.inputs[2]); n.l(m.outputs[0],n.o.inputs[0]); return n.m
+    if canvas:
+        q=n.a('ShaderNodeMapping'); q.inputs['Scale'].default_value=(6,1.2,1.2); n.l(geo,q.inputs[0]); c=n.mul(c,n.ramp(n.noise(q.outputs[0],1.6,6,.7),[(.36,.40),(.50,1.)])); c=n.mul(c,n.ramp(n.noise(geo,.8,6,.7),[(.35,.55),(.62,1.15)]))
+        w=n.a('ShaderNodeTexWave',bands_direction='Y'); w.inputs['Scale'].default_value=.35; w.inputs['Distortion'].default_value=6; w.inputs['Detail'].default_value=3; n.l(geo,w.inputs['Vector']); h=n.math('MULTIPLY_ADD',w.outputs[1],.5,n.math('MULTIPLY',n.noise(geo,2.2,5,.6),1.6)); bp=n.a('ShaderNodeBump'); bp.inputs['Strength'].default_value=.75; bp.inputs['Distance'].default_value=.05; n.l(h,bp.inputs['Height']); n.l(bp.outputs[0],p.inputs['Normal'])
+    n.l(c,p.inputs['Base Color']); n.l(c,t.inputs[0]); n.l(p.outputs[0],m.inputs[1]); n.l(t.outputs[0],m.inputs[2]); n.l(m.outputs[0],n.o.inputs[0]); return n.m
 curtA=cloth('curtA',(.62,.50,.34),trans=.5); curtB=cloth('curtB',(.45,.12,.07),trans=.45); curtC=cloth('curtC',(.70,.66,.56),trans=.6); shade=cloth('shade',(.60,.47,.28),trans=.55)
 canv_r=cloth('canv_r',(.20,.018,.014),trans=.12); canv_g=cloth('canv_g',(.02,.07,.04),trans=.12); canv_b=cloth('canv_b',(.02,.025,.05),trans=.12); strip=cloth('strip',(.55,.47,.35),(.07,.14,.08),.2,.3); strip2=cloth('strip2',(.55,.45,.33),(.25,.03,.02),.2,.3)
 def room(name,col,st):
@@ -34,7 +37,7 @@ rooms=[room('rm%d'%i,c,s) for i,(c,s) in enumerate([((1,.46,.15),.95),((1,.52,.2
 lampsh=emit('lampsh',(1,.50,.18),4.5); dim=room('rmdim',(1,.5,.25),.018)
 bulb=emit('bulb',(1,.66,.34),60); globe=emit('globe',(1,.68,.38),26,refl=5)
 def neon(name,col,st=16): return emit('neon_'+name,col,st,refl=9)
-nR=neon('red',RED,11); nA=neon('amb',AMB,8); nP=neon('rose',ROSE,9); nT=neon('teal',TEAL,6); nG=neon('gold',GOLD,4); nGr=neon('green',GRN,6); nF=neon('flick',RED,12)
+nR=neon('red',RED,11); nA=neon('amb',AMB,8); nP=neon('rose',ROSE,9); nT=neon('teal',TEAL,6); nG=neon('gold',GOLD,4); nGr=neon('green',GRN,6); nF=neon('flick',RED,12); nM=neon('mint',MINT,6); nW=neon('white',WHT,7)
 paintcream=flat('sgncream',(.75,.62,.40),.5); paintgold=flat('sgngold',(.55,.34,.08),.35,.6); paintred=flat('sgnred',(.45,.03,.02),.4)
 # ---------- street
 st=Mesh('street'); X0,X1=-14,150
@@ -193,8 +196,8 @@ BO=R
 building(1.5,8.2,4,bricks[0],brown[0],head='hood',fh=3.3)
 wall(1.5,8.2,KH,3.5,[(5.5,KH,1.05,2.62),(2.1,1.0,1.9,1.55)],brown[0]); door(5.5,KH,mat=wred,open=True); window(2.1,1.0,1.9,1.55,lit=True,head='lintel',stone=brown[0],frame=wred)
 canopy(4.95,7.1,2.72,canv_r,"JIMMY RYAN'S",'Limelight',0,num='53'); poster(4.15,1.15,seed=0); poster(7.32,1.15,seed=1); sconce(4.5,2.45,24); sconce(7.62,2.45,24)
-F.box(2.0,YF-.24,3.62,7.7,YF-.05,4.42,enamel); text("Jimmy Ryan's",'Yellowtail',.80,nR,(4.85,YF-.30,4.04),tube=.015); text("Jimmy Ryan's",'Yellowtail',.80,paintcream,(4.85,YF-.245,4.04))
-area((4.85,YF-.5,4.0),5.2,RED,42,(math.radians(-75),0,0),.6)
+F.box(2.0,YF-.24,3.62,7.7,YF-.05,4.42,enamel); text("Jimmy Ryan's",'Yellowtail',.80,nM,(4.85,YF-.30,4.04),tube=.015); text("Jimmy Ryan's",'Yellowtail',.80,paintcream,(4.85,YF-.245,4.04))
+area((4.85,YF-.5,4.0),5.2,MINT,20,(math.radians(-75),0,0),.6)
 # --- lot 1  8.2..14.4 residential brownstone, high stoop
 building(8.2,14.4,4,brown[1],brown[1],head='hood',fh=3.25)
 wall(8.2,14.4,KH,3.5,[(8.95,.55,1.0,1.2),(12.6,1.45,1.15,2.05),(10.4,.55,1.0,1.2)],brown[1]); [window(xx,.55,1.0,1.2,lit=l,head='',stone=brown[1]) for xx,l in((8.95,1),(10.4,0))]; door(12.6,1.45,1.15,1.62,mat=wgreen,round=False)
@@ -203,7 +206,7 @@ stoop(12.4,1.55,8,brown[1]); rail([(8.3,YF-1.15,KH),(12.2,YF-1.15,KH)],0); rail(
 building(14.4,21,4,bricks[2],lime,head='lintel',n=3)
 wall(14.4,21,KH,3.5,[(17.2,KH,1.05,2.62),(15.0,1.0,1.4,1.5)],lime); door(17.2,KH,mat=wdark,open=True); window(15.0,1.0,1.4,1.5,lit=True,head='',stone=lime,frame=wdark)
 canopy(16.7,18.8,2.72,canv_g,'THE THREE DEUCES','Oswald',0,num='72'); poster(19.15,1.15,seed=2); poster(20.05,1.15,seed=0); sconce(19.75,2.5,22); sconce(16.45,2.45,18)
-F.box(15.0,YF-.24,3.6,20.6,YF-.05,4.35,enamelb); text('THREE DEUCES','Limelight',.62,nA,(17.8,YF-.30,3.97),tube=.013,spacing=1.05); text('THREE DEUCES','Limelight',.62,paintcream,(17.8,YF-.245,3.97),spacing=1.05); area((17.8,YF-.5,3.9),5,AMB,46,(math.radians(-75),0,0),.6)
+F.box(15.0,YF-.24,3.6,20.6,YF-.05,4.35,enamelb); text('THREE DEUCES','Limelight',.62,nR,(17.8,YF-.30,3.97),tube=.013,spacing=1.05); text('THREE DEUCES','Limelight',.62,paintcream,(17.8,YF-.245,3.97),spacing=1.05); area((17.8,YF-.5,3.9),5,RED,40,(math.radians(-75),0,0),.6)
 blade(15.1,4.7,9.0,'JAZZ','Limelight',.92,nR); area((14.7,YF-.8,6.8),.8,RED,26,(0,math.radians(90),0),4); area((15.5,YF-.8,6.8),.8,RED,20,(0,math.radians(-90),0),4)
 # --- lot 3  21..27.5 chop suey + walk-up with fire escape
 building(21,27.5,5,bricks[3],trim,head='lintel',n=4,ww=.92)
@@ -214,9 +217,9 @@ wall(27.5,34,KH,3.5,[(30.2,KH,1.05,2.62),(28.1,1.0,1.4,1.5),(32.1,1.0,1.4,1.5)],
 canopy(29.7,31.8,2.72,canv_b,'ONYX CLUB','Limelight',0,num='57'); sconce(29.4,2.45,20); sconce(32.0,2.45,20)
 blade(28.6,4.4,9.6,'ONYX','Limelight',1.05,nF,enamelb,1.05); FL=[area((28.2,YF-.9,7.0),.9,RED,34,(0,math.radians(90),0),4.6,name='FLICK1'),area((29.0,YF-.9,7.0),.9,RED,28,(0,math.radians(-90),0),4.6,name='FLICK2')]
 # --- lot 5.. onward
-building(34,41,6,bricks[4],lime,head='lintel',n=4,ww=.95); shop(34,41,wgreen,'LIQUORS','Bebas',.55,paintcream,neonm=nP,litroom=2,aw=strip); area((37.5,YF-.5,3.1),5,ROSE,26,(math.radians(-70),0,0),.5)
+building(34,41,6,bricks[4],lime,head='lintel',n=4,ww=.95); shop(34,41,wgreen,'LIQUORS','Bebas',.55,paintcream,neonm=nT,litroom=2,aw=strip); area((37.5,YF-.5,3.1),5,TEAL,16,(math.radians(-70),0,0),.5)
 building(41,47.5,4,brown[0],brown[0],head='hood'); wall(41,47.5,KH,3.5,[(43.6,KH,1.05,2.62)],brown[0]); door(43.6,KH,mat=wred,open=True); canopy(43.1,45.2,2.72,canv_r,'FAMOUS DOOR','Limelight',0,num='66'); F.box(41.6,YF-.24,3.6,47.0,YF-.05,4.35,enamel); text('Famous Door','Lobster',.7,nG,(44.3,YF-.3,3.97),tube=.013); area((44.3,YF-.5,3.9),5,GOLD,42,(math.radians(-75),0,0),.6)
-building(47.5,54,5,bricks[0],trim,n=3); shop(47.5,54,wdark,'STEAKS & CHOPS','Bebas',.5,paintcream,neonm=nT,litroom=1,aw=strip2)
+building(47.5,54,5,bricks[0],trim,n=3); shop(47.5,54,wdark,'STEAKS & CHOPS','Bebas',.5,paintcream,neonm=nR,litroom=1,aw=strip2)
 building(54,66,8,bricks[5],lime,n=6,ww=1.05); shop(54,66,wdark,'HOTEL','Limelight',.5,paintgold,litroom=0); blade(54.8,5,13.5,'HOTEL','Bebas',1.5,nA,enamel,1.3); area((54.2,YF-1,9),1.2,AMB,60,(0,math.radians(90),0),8)
 building(66,73,4,bricks[1],brown[1]); shop(66,73,wgreen,'BAR','Bebas',.55,paintcream,neonm=nGr,litroom=1); blade(67,4.4,7.6,'BAR','Bebas',1.0,nR,enamel,1.0); area((66.4,YF-.8,6),.8,RED,28,(0,math.radians(90),0),3)
 building(73,80,5,bricks[2],lime); shop(73,80,wred,'CIGARS','Bebas',.5,paintcream,neonm=nP,litroom=2,aw=strip); building(80,92,7,bricks[3],trim,n=6); shop(80,92,wdark,'DELICATESSEN','Bebas',.5,paintcream,neonm=nG,litroom=0); building(92,104,9,bricks[4],lime,n=6); shop(92,104,wdark,'','Bebas',.5,paintcream,litroom=2)
@@ -244,7 +247,7 @@ for x,y in LP:
     for i in range(15):  # bishop's crook
         a=math.pi*i/14; P.append((x,y+s*(.62-.62*math.cos(a)),KH+6.6+.72*math.sin(a)))
     FI.path(P,.032,iron,8); FI.path([(x,y+s*.05,KH+6.2),(x,y+s*.35,KH+6.55),(x,y+s*.6,KH+6.95)],.014,iron,6); e=Vector(P[-1]); FI.tube(e,e-Vector((0,0,.22)),.03,iron); FI.lathe(e-Vector((0,0,.46)),[(.30,-.02),(.24,.10),(.09,.22),(.05,.28)],iron,20); FI.lathe(e-Vector((0,0,.60)),[(0,-.13),(.10,-.09),(.15,.0),(.13,.12)],globe,16)
-    l=point(e-Vector((0,0,.86)),TUNG,4600,.14,spot=math.radians(150),to=(e.x,e.y,0)); point(e-Vector((0,0,.90)),TUNG,420,.14)
+    l=point(e-Vector((0,0,.86)),TUNG,3300,.14,spot=math.radians(150),to=(e.x,e.y,0)); point(e-Vector((0,0,.90)),TUNG,150,.14)
 def model(f,name,loc,h=None,rot=0,axis='z',filt=None,L=None):
     b=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f); new=[o for o in set(bpy.data.objects)-b]; bpy.context.view_layer.update(); ms=[o for o in new if o.type=='MESH' and (not filt or filt(o))]
     P=[o.matrix_world@Vector(c) for o in ms for c in o.bound_box]; lo=Vector([min(p[i] for p in P) for i in range(3)]); hi=Vector([max(p[i] for p in P) for i in range(3)]); k=(h/(hi.z-lo.z)) if h else (L/max(hi.x-lo.x,hi.y-lo.y) if L else 1)
@@ -271,7 +274,26 @@ for x in(8.2,14.42,20.95,27.45,34.05,41,47.5,54):
     FI.tube((x,YF-.09,KH),(x,YF-.09,13.5),.045,iron,10)
     for zz in range(1,7): FI.tube((x,YF-.09,zz*2.1),(x,YF-.09,zz*2.1+.07),.06,iron,10)
 for x,z in((3.6,7.4),(10.9,10.4),(16.2,7.2),(19.9,10.3),(31.6,7.3)): F.box(x,YF-.03,z,x+.3,YF,z+.22,tin)
-for _ in range(26): p=(R.uniform(3,45),R.choice([R.uniform(CURB_F+.05,YF-.2),R.uniform(12.6,13.15)])); a=R.uniform(0,3); q=R.uniform(.04,.11); zz=(KH if p[1]>CURB_F else .02)+.012; F.poly([(p[0]+q*math.cos(a+i*1.57),p[1]+q*.7*math.sin(a+i*1.57),zz+R.uniform(0,.02)) for i in range(4)],R.choice([paintcream,cream,black]))
+for _ in range(26): p=(R.uniform(3,45),R.choice([R.uniform(CURB_F+.05,YF-.2),R.uniform(12.6,13.15)])); a=R.uniform(0,3); q=R.uniform(.04,.11); zz=(KH if p[1]>CURB_F else .02)+.012; F.poly([(p[0]+q*math.cos(a+i*1.57),p[1]+q*.7*math.sin(a+i*1.57),zz+R.uniform(0,.02)) for i in range(4)],R.choice([soggy,soggy,black]))
+for o in [o for o in bpy.data.objects if o.type=='FONT' and len(o.data.body)>1 and not o.data.bevel_depth]:   # no painted copy of the lettering behind glass tubes
+    if any(q.type=='FONT' and q.data.bevel_depth and q.data.body==o.data.body and (q.location-o.location).length<.15 for q in bpy.data.objects): bpy.data.objects.remove(o)
+R2=random.Random(1957); board=N('board'); _e=board.a('ShaderNodeEmission'); _g=board.a('ShaderNodeNewGeometry').outputs['Position']; board.l(board.mul(board.ramp(board.noise(_g,1.9,5,.6),[(.3,.45),(.65,1.)]),(1,.80,.52)),_e.inputs[0]); _e.inputs[1].default_value=1.15; board.l(_e.outputs[0],board.o.inputs[0]); board=board.m; board.cycles.emission_sampling='NONE'
+def marquee(x0,x1,z,y,acts,h=.62):
+    """opal-glass board over the canopy with changeable black letters: the acts on tonight"""
+    F.box(x0-.05,y,z-.05,x1+.05,y+.16,z+h+.05,black); F.poly([(x0,y-.006,z),(x1,y-.006,z),(x1,y-.006,z+h),(x0,y-.006,z+h)],board); w=(x1-x0)/len(acts)
+    for i,(a,b) in enumerate(acts):
+        cx=x0+w*(i+.5); text(a,'Bebas',.17,black,(cx+R2.uniform(-.02,.02),y-.012,z+h*.75),extrude=.001); text(b,'Bebas',.29,black,(cx,y-.012,z+h*.31),extrude=.001)
+        if i: FI.box(x0+w*i-.012,y-.012,z,x0+w*i+.012,y,z+h,black)
+    area(((x0+x1)/2,y-.25,z+h/2),x1-x0,(1,.78,.50),9,(math.radians(-90),0,0),.4)
+marquee(16.35,19.15,2.80,CURB_F+.30,[('ERROLL','GARNER'),('J.C.','HEARD'),('OSCAR','PETTIFORD')],.66); marquee(1.9,4.7,2.86,YF-.30,[('WILBUR','DE PARIS')],.55); marquee(41.7,43.0,2.9,YF-.3,[('ART','TATUM')],.6)
+ow=flat('signwhite',(.36,.33,.26),.45,noise=.5)
+def plate(x,y,z,w,h,rows,mat=ow,ink=black):
+    F.box(x-w/2,y-.012,z,x+w/2,y+.012,z+h,mat)
+    for k,(t,sz) in enumerate(rows): text(t,'Bebas',sz,ink,(x,y-.016,z+h-(k+.5)*h/len(rows)),extrude=.001)
+for x,y in LP[:3]: plate(x+.02,y-.09,KH+2.62,.74,.20,[('ONE WAY',.185)]); F.poly([(x+.39,y-.102,KH+2.58),(x+.58,y-.102,KH+2.72),(x+.39,y-.102,KH+2.86)],ow); plate(x,y-.09,KH+1.95,.34,.46,[('NO',.14),('PARKING',.095),('8 AM-6 PM',.075)],ow,paintred)
+for _ in range(170):   # trodden paper, butts, bottle caps, drifted into the gutter
+    gut=R2.random()<.55; p=(R2.uniform(1,46),R2.uniform(12.75,13.17) if gut else R2.choice([R2.uniform(CURB_F+.1,YF-.15),R2.uniform(5,12.6)])); q=R2.choice([.012,.018,.018,.03,.045,.07]); a=R2.uniform(0,6.3); zz=(KH+.013 if p[1]>CURB_F else max(roadz(p[0],p[1]),0)+.012); m=R2.choice([ow,ow,wdark,black,paintgold,paintred]) if q<.06 else soggy
+    F.poly([(p[0]+q*R2.uniform(.6,1.2)*math.cos(a+i*1.05),p[1]+q*R2.uniform(.4,.9)*math.sin(a+i*1.05),zz+R2.uniform(0,q*.25)) for i in range(6)],m)
 F.done(.014,2); G.done(); C.done(); FI.done()
 # ---------- cars
 with bpy.data.libraries.load(HERE+'/cars.blend') as (a,b): b.objects=[n for n in a.objects if n.startswith('CAR_')]
@@ -287,12 +309,36 @@ def tintmat(o,hint,mul,rough=None):
                 p.inputs['Coat Weight'].default_value=.8; p.inputs['Coat Roughness'].default_value=.05
                 if rough and not p.inputs['Roughness'].is_linked: p.inputs['Roughness'].default_value=rough
 print({k:[m.name for m in o.data.materials][:4] for k,o in CAR.items()})
-tintmat(CAR['skylark'],['material_1'],(.10,.012,.015),.3); tintmat(CAR['special'],['paint'],(.30,.24,.13),.3); tintmat(CAR['packard'],['Material__78522'],(.03,.045,.035),.3); tintmat(CAR['saratoga'],['Body'],(.75,.42,.42)); [tintmat(CAR['packard'],[m.name],(.022,.034,.028),.25) for m in CAR['packard'].data.materials for q in m.node_tree.nodes if q.type=='BSDF_PRINCIPLED' and q.inputs['Base Color'].default_value[0]>2.2*q.inputs['Base Color'].default_value[1]]; tintmat(CAR['studebaker'],['aiStandardSurface17'],(.045,.05,.075),.3); tintmat(CAR['wagon'],['Material_Principal'],(.20,.17,.12),.35); tintmat(CAR['cadillac'],['Body'],(1,1,1))
+tintmat(CAR['skylark'],['material_1'],(.05,.008,.010),.3); tintmat(CAR['special'],['paint'],(.035,.032,.030),.3); tintmat(CAR['packard'],['Material__78522'],(.03,.045,.035),.3); tintmat(CAR['saratoga'],['Body'],(.75,.42,.42)); [tintmat(CAR['packard'],[m.name],(.022,.034,.028),.25) for m in CAR['packard'].data.materials for q in m.node_tree.nodes if q.type=='BSDF_PRINCIPLED' and q.inputs['Base Color'].default_value[0]>2.2*q.inputs['Base Color'].default_value[1]]; tintmat(CAR['studebaker'],['aiStandardSurface17'],(.045,.05,.075),.3); tintmat(CAR['wagon'],['Material_Principal'],(.05,.045,.035),.35); tintmat(CAR['cadillac'],['Body'],(1,1,1))
+def rained(o):
+    """beads of rain and road film over whatever paint the model came with"""
+    for m in o.data.materials:
+        if not m or m.get('rained') or not m.use_nodes: continue
+        m['rained']=1; nt=m.node_tree
+        for p in [q for q in nt.nodes if q.type=='BSDF_PRINCIPLED' and q.inputs['Transmission Weight'].default_value<.5]:
+            c=nt.nodes.new('ShaderNodeTexCoord').outputs['Object']; new=lambda t:nt.nodes.new(t); lk=nt.links.new
+            v=new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value=42; lk(c,v.inputs['Vector']); sc=new('ShaderNodeSeparateColor'); lk(v.outputs['Color'],sc.inputs[0])
+            r=new('ShaderNodeMath'); r.operation='MULTIPLY_ADD'; lk(sc.outputs[0],r.inputs[0]); r.inputs[1].default_value=.42; r.inputs[2].default_value=.02; d=new('ShaderNodeMath'); d.operation='SUBTRACT'; lk(r.outputs[0],d.inputs[0]); lk(v.outputs['Distance'],d.inputs[1]); h=new('ShaderNodeMath'); h.operation='MAXIMUM'; lk(d.outputs[0],h.inputs[0]); h.inputs[1].default_value=0
+            b=new('ShaderNodeBump'); b.inputs['Strength'].default_value=.55; b.inputs['Distance'].default_value=.012; lk(h.outputs[0],b.inputs['Height'])
+            if p.inputs['Normal'].is_linked: lk(p.inputs['Normal'].links[0].from_socket,b.inputs['Normal'])
+            lk(b.outputs[0],p.inputs['Normal']); lk(b.outputs[0],p.inputs['Coat Normal'])
+            z=new('ShaderNodeSeparateXYZ'); lk(c,z.inputs[0]); nz=new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=3; nz.inputs['Detail'].default_value=7; lk(c,nz.inputs['Vector']); f=new('ShaderNodeMath'); f.operation='MULTIPLY_ADD'; lk(nz.outputs[0],f.inputs[0]); f.inputs[1].default_value=.9; f.inputs[2].default_value=-.02; g=new('ShaderNodeMath'); g.operation='SUBTRACT'; g.use_clamp=True; lk(f.outputs[0],g.inputs[0]); lk(z.outputs[2],g.inputs[1])
+            i=p.inputs['Base Color']; x=new('ShaderNodeMix'); x.data_type='RGBA'; lk(g.outputs[0],x.inputs[0]); x.inputs[7].default_value=(.045,.036,.028,1)
+            if i.is_linked: lk(i.links[0].from_socket,x.inputs[6])
+            else: x.inputs[6].default_value=i.default_value
+            lk(x.outputs[2],i)
+            if not p.inputs['Roughness'].is_linked: k=new('ShaderNodeMath'); k.operation='MULTIPLY_ADD'; k.use_clamp=True; lk(nz.outputs[0],k.inputs[0]); k.inputs[1].default_value=.22; k.inputs[2].default_value=p.inputs['Roughness'].default_value-.05; lk(k.outputs[0],p.inputs['Roughness'])
+for _o in CAR.values():
+    for m in _o.data.materials:
+        for p in [q for q in (m.node_tree.nodes if m and m.use_nodes else []) if q.type=='BSDF_PRINCIPLED']:
+            if m.name.startswith('Glass_Car'): p.inputs['Base Color'].default_value=(.012,.013,.013,1); p.inputs['Roughness'].default_value=.06; p.inputs['Specular IOR Level'].default_value=.6
+            if m.name.startswith('WhiteWall'): p.inputs['Base Color'].default_value=(.20,.18,.15,1)
+    rained(_o)
 def park(n,x,y,rz=0,dup=True):
     o=CAR[n].copy(); S.collection.objects.link(o); R.uniform(0,.01); o.location=(x,y,(roadz(x+1.5,y)+roadz(x-1.5,y))/2); o.rotation_euler=(0,0,rz+R.uniform(-.018,.018)); return o
 fy=12.05; ny=4.55; pi=math.pi
-for n,x in(('cadillac',2.3),('roadmaster',12.6),('saratoga',22.6),('special',35.6),('pontiac',41.9),('studebaker',48.4),('pontiac',54.4),('wagon',60.6),('packard',66.8),('roadmaster',73),('special',79.5),('pontiac',86)): park(n,x+R.uniform(-.15,.15),fy+R.uniform(-.08,.1),pi)
-for n,x in(('studebaker',14.4),('cadillac',21.0),('pontiac',27.6),('skylark',33.6),('wagon',39.8),('saratoga',46.2),('special',52.5),('packard',58.7),('cadillac',65.6),('roadmaster',72),('studebaker',78.5)): park(n,x+R.uniform(-.15,.15),ny+R.uniform(-.1,.08),pi)
+for n,x in(('cadillac',2.3),('roadmaster',12.6),('packard',22.4),('studebaker',28.3),('special',35.6),('pontiac',41.3),('skylark',48.0),('pontiac',54.4),('wagon',60.6),('packard',66.8),('roadmaster',73),('special',79.5),('pontiac',86)): park(n,x+R.uniform(-.15,.15),fy+R.uniform(-.08,.1),pi)
+for n,x in(('studebaker',14.4),('cadillac',21.0),('pontiac',27.6),('skylark',33.6),('wagon',39.8),('packard',46.2),('special',52.5),('packard',58.7),('cadillac',65.6),('roadmaster',72),('studebaker',78.5)): park(n,x+R.uniform(-.15,.15),ny+R.uniform(-.1,.08),pi)
 # ---------- the room you're sitting in: sill, jambs, drape, a glass of rye, an ashtray
 CAMZ=6.75; I=Mesh('interior'); wsill=pbr('wsill','wood_table_worn',(.62,.45,.34),.62,1,.0); wpaint=pbr('wpaint','painted_concrete',(.50,.38,.26),.7,.4,.15)
 sz=CAMZ-.262; I.box(-.75,-.34,sz-.05,2.6,.015,sz,wsill); I.box(-.75,.015,sz-.09,2.6,.065,sz-.03,brown[2]); JX=1.72
@@ -372,6 +418,30 @@ for n,c in SRC.items():
             for s in o.material_slots:
                 for p in [q for q in s.material.node_tree.nodes if q.type=='BSDF_PRINCIPLED' and q.inputs['Base Color'].is_linked]:
                     nt=s.material.node_tree; x=nt.nodes.new('ShaderNodeMix'); x.data_type='RGBA'; x.blend_type='MULTIPLY'; x.inputs[0].default_value=1; x.inputs[7].default_value=(.66,.56,.50,1); nt.links.new(p.inputs['Base Color'].links[0].from_socket,x.inputs[6]); nt.links.new(x.outputs[2],p.inputs['Base Color'])
+def topcoat(c,col):
+    """knee-length wool overcoat: the jacket's own shell eased outward, plus a skirt hung from the hips and swinging with the thighs"""
+    suit=[o for o in c.objects if o.get('part')=='suit'][0]; arm=[m for m in suit.modifiers if m.type=='ARMATURE'][0].object; B=arm.data.bones; hip=B['thigh_l'].head_local; knee=B['calf_l'].head_local
+    import bmesh; o=suit.copy(); o.data=suit.data.copy(); o.name='topcoat'; c.objects.link(o); zc=hip.z-.02; top=B['neck_01'].head_local.z-.035
+    bm=bmesh.new(); bm.from_mesh(o.data); bm.normal_update(); W=[v.co+v.normal*.024 for v in bm.verts]
+    for v,p in zip(bm.verts,W): v.co=p
+    bmesh.ops.delete(bm,geom=[f for f in bm.faces if any(v.co.z<zc or (v.co.z>top and abs(v.co.x)<.075 and v.co.y<-.02) for v in f.verts) and abs(f.calc_center_median().x)<.30],context='FACES'); bm.to_mesh(o.data); bm.free()
+    P=[suit.data.vertices[v.index].co for v in suit.data.vertices if abs(suit.data.vertices[v.index].co.z-(zc+.05))<.05 and abs(suit.data.vertices[v.index].co.x)<.26]; cx=0; y0,y1=min(p.y for p in P),max(p.y for p in P); cy=(y0+y1)/2; rx=max(abs(p.x) for p in P)+.028; ry=(y1-y0)/2+.028
+    n,m=56,16; z0=zc+.10; z1=knee.z-.05; V=[]; Fc=[]
+    for j in range(m+1):
+        u=j/m
+        for i in range(n+1):
+            a=math.pi*(-.5)+2*math.pi*i/n+(.05 if i==n else 0); fl=1+.20*u; fold=1+.035*u*math.sin(a*7+1.3)+.02*u*math.sin(a*11); V.append((cx+rx*fl*fold*math.cos(a),cy+ry*fl*fold*math.sin(a)-(.012 if i>n-3 else 0),z0+(z1-z0)*u))
+    for j in range(m):
+        for i in range(n): k=j*(n+1)+i; Fc.append((k,k+1,k+n+2,k+n+1))
+    me=bpy.data.meshes.new('coatskirt'); me.from_pydata(V,[],Fc); [setattr(p,'use_smooth',True) for p in me.polygons]; uvl=me.uv_layers.new()
+    for l_ in me.loops: uvl.data[l_.index].uv=((l_.vertex_index%(n+1))/n*2,(l_.vertex_index//(n+1))/m)
+    k=bpy.data.objects.new('coatskirt',me); c.objects.link(k); k.parent=suit.parent; k.matrix_parent_inverse=suit.matrix_parent_inverse; gp,gl,gr=(k.vertex_groups.new(name=q) for q in('pelvis','thigh_l','thigh_r')); sg=1 if hip.x>0 else -1
+    for i,(x,y,z) in enumerate(V):
+        u=max(0,(hip.z-z)/(hip.z-z1)); t=.72*min(1,u*1.5); s_=.5+.5*max(-1,min(1,x*sg/(rx*.75))); gp.add([i],1-t,'REPLACE'); gl.add([i],t*s_,'REPLACE'); gr.add([i],t*(1-s_),'REPLACE')
+    md=k.modifiers.new('Armature','ARMATURE'); md.object=arm; so=k.modifiers.new('so','SOLIDIFY'); so.thickness=.006
+    n_=N('wool%s'%c.name); p=n_.a('ShaderNodeBsdfPrincipled'); uv=n_.a('ShaderNodeUVMap').outputs[0]; q=n_.mul(n_.ramp(n_.noise(uv,55,5,.7),[(.35,.62),(.65,1.12)]),col); n_.l(q,p.inputs['Base Color']); p.inputs['Roughness'].default_value=.92; p.inputs['Specular IOR Level'].default_value=.2; p.inputs['Sheen Weight'].default_value=.05; p.inputs['Sheen Roughness'].default_value=.5; b=n_.a('ShaderNodeBump'); b.inputs['Strength'].default_value=.5; b.inputs['Distance'].default_value=.02; n_.l(n_.noise(uv,9,5,.6),b.inputs['Height']); n_.l(b.outputs[0],p.inputs['Normal']); n_.l(p.outputs[0],n_.o.inputs[0])
+    for q in(o,k): q.data.materials.clear(); q.data.materials.append(n_.m); q['part']='coat'
+for n,col in(('m1',(.085,.060,.038)),('m3',(.030,.030,.034)),('m6',(.13,.105,.07)),('m2',(.055,.045,.034)),('m8',(.050,.054,.050)),('f3',(.12,.075,.040)),('f5',(.075,.012,.014))): topcoat(SRC[n],col)
 PEOPLE=[]; SKINNED={o.name for c in SRC.values() for o in c.objects if o.type=='MESH' and len(o.data.vertices)==19158}
 def person(src,clip,x,y,face,phase=0,speed=None,tint=None,k=0,z=KH,scale=1,path=None):
     """instance a cast member; walkers get speed>0 and wrap every loop"""
@@ -388,7 +458,8 @@ def person(src,clip,x,y,face,phase=0,speed=None,tint=None,k=0,z=KH,scale=1,path=
             for i,s in enumerate(sl):
                 if not s.material: continue
                 s.link='OBJECT'
-                if part=='shoe': mt=leather if src[0]=='m' else o.material_slots[i].material
+                if part=='coat': mt=o.material_slots[i].material
+                elif part=='shoe': mt=leather if src[0]=='m' else o.material_slots[i].material
                 elif part=='hat' and o.material_slots[i].material.name.startswith('tweed'): mt=o.material_slots[i].material
                 elif part=='hat': mt=retint(o.material_slots[i].material,tuple(v*2.4 for v in FELT[(k+len(src))%4]),.1,.85)
                 elif part=='suit': mt=retint(o.material_slots[i].material,tuple(v*1.5 for v in (tint or o['tint'])),.22,.8,True)
