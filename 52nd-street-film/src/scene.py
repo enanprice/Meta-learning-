@@ -331,8 +331,8 @@ def rained(o):
 for _o in CAR.values():
     for m in _o.data.materials:
         for p in [q for q in (m.node_tree.nodes if m and m.use_nodes else []) if q.type=='BSDF_PRINCIPLED']:
-            if m.name.startswith('Glass_Car'): p.inputs['Base Color'].default_value=(.012,.013,.013,1); p.inputs['Roughness'].default_value=.06; p.inputs['Specular IOR Level'].default_value=.6
-            if m.name.startswith('WhiteWall'): p.inputs['Base Color'].default_value=(.20,.18,.15,1)
+            if m.name.startswith('Glass_Car'): [m.node_tree.links.remove(l) for n_ in('Base Color','Roughness','Emission Color','Alpha') for l in list(p.inputs[n_].links)]; p.inputs['Emission Strength'].default_value=0; p.inputs['Alpha'].default_value=1; p.inputs['Base Color'].default_value=(.012,.013,.013,1); p.inputs['Roughness'].default_value=.06; p.inputs['Specular IOR Level'].default_value=.6
+            if m.name.startswith('WhiteWall'): [m.node_tree.links.remove(l) for l in list(p.inputs['Base Color'].links)]; p.inputs['Base Color'].default_value=(.20,.18,.15,1)
     rained(_o)
 def park(n,x,y,rz=0,dup=True):
     o=CAR[n].copy(); S.collection.objects.link(o); R.uniform(0,.01); o.location=(x,y,(roadz(x+1.5,y)+roadz(x-1.5,y))/2); o.rotation_euler=(0,0,rz+R.uniform(-.018,.018)); return o
@@ -418,19 +418,26 @@ for n,c in SRC.items():
             for s in o.material_slots:
                 for p in [q for q in s.material.node_tree.nodes if q.type=='BSDF_PRINCIPLED' and q.inputs['Base Color'].is_linked]:
                     nt=s.material.node_tree; x=nt.nodes.new('ShaderNodeMix'); x.data_type='RGBA'; x.blend_type='MULTIPLY'; x.inputs[0].default_value=1; x.inputs[7].default_value=(.66,.56,.50,1); nt.links.new(p.inputs['Base Color'].links[0].from_socket,x.inputs[6]); nt.links.new(x.outputs[2],p.inputs['Base Color'])
-def topcoat(c,col):
+def topcoat(c,col,dress=False):
     """knee-length wool overcoat: the jacket's own shell eased outward, plus a skirt hung from the hips and swinging with the thighs"""
     suit=[o for o in c.objects if o.get('part')=='suit'][0]; arm=[m for m in suit.modifiers if m.type=='ARMATURE'][0].object; B=arm.data.bones; hip=B['thigh_l'].head_local; knee=B['calf_l'].head_local
-    import bmesh; o=suit.copy(); o.data=suit.data.copy(); o.name='topcoat'; c.objects.link(o); zc=hip.z-.02; top=B['neck_01'].head_local.z-.035
-    bm=bmesh.new(); bm.from_mesh(o.data); bm.normal_update(); W=[v.co+v.normal*.024 for v in bm.verts]
+    import bmesh; body=[q for q in c.objects if q.type=='MESH' and len(q.data.vertices)==19158][0]
+    if dress:   # a closed swing coat: cut from the figure's own fitting shell, so the summer dress underneath goes
+        c.objects.unlink(suit); [body.modifiers.remove(m) for m in list(body.modifiers) if m.type=='MASK' and m.vertex_group.startswith('Delete.') and 'shoe' not in m.vertex_group]
+    src=body if dress else suit; o=src.copy(); o.data=src.data.copy(); o.name='topcoat'; c.objects.link(o); zc=hip.z-.02; top=B['neck_01'].head_local.z-.035
+    bm=bmesh.new(); bm.from_mesh(o.data)
+    if dress:
+        [o.modifiers.remove(m) for m in list(o.modifiers) if m.type=='MASK']; tg=body.vertex_groups['helper-tights'].index; lay=bm.verts.layers.deform.verify(); bmesh.ops.delete(bm,geom=[v for v in bm.verts if tg not in v[lay]],context='VERTS')
+        for _ in range(3): bmesh.ops.smooth_vert(bm,verts=[v for v in bm.verts if not v.is_boundary],factor=.5,use_axis_x=True,use_axis_y=True,use_axis_z=True)
+    bm.normal_update(); W=[v.co+v.normal*(.030+(.022*max(0,min(1,(v.co.z-top+.03)/.05)) if abs(v.co.x)<.12 else 0) if dress else .024) for v in bm.verts]   # the last term rolls the collar
     for v,p in zip(bm.verts,W): v.co=p
-    bmesh.ops.delete(bm,geom=[f for f in bm.faces if any(v.co.z<zc or (v.co.z>top and abs(v.co.x)<.075 and v.co.y<-.02) for v in f.verts) and abs(f.calc_center_median().x)<.30],context='FACES'); bm.to_mesh(o.data); bm.free()
-    P=[suit.data.vertices[v.index].co for v in suit.data.vertices if abs(suit.data.vertices[v.index].co.z-(zc+.05))<.05 and abs(suit.data.vertices[v.index].co.x)<.26]; cx=0; y0,y1=min(p.y for p in P),max(p.y for p in P); cy=(y0+y1)/2; rx=max(abs(p.x) for p in P)+.028; ry=(y1-y0)/2+.028
-    n,m=56,16; z0=zc+.10; z1=knee.z-.05; V=[]; Fc=[]
+    bmesh.ops.delete(bm,geom=[f for f in bm.faces if any(v.co.z<zc or (not dress and v.co.z>top and abs(v.co.x)<.075 and v.co.y<-.02) for v in f.verts) and abs(f.calc_center_median().x)<.30],context='FACES'); bm.to_mesh(o.data); bm.free()
+    P=[v.co for v in(o if dress else suit).data.vertices if abs(v.co.z-(zc+.05))<.05 and abs(v.co.x)<.26]; cx=0; y0,y1=min(p.y for p in P),max(p.y for p in P); cy=(y0+y1)/2; ez=.003 if dress else .022; rx=max(abs(p.x) for p in P)+ez; ry=(y1-y0)/2+ez
+    n,m=56,16; z0=zc+(.05 if dress else .10); z1=knee.z-(.13 if dress else .05); V=[]; Fc=[]
     for j in range(m+1):
         u=j/m
         for i in range(n+1):
-            a=math.pi*(-.5)+2*math.pi*i/n+(.05 if i==n else 0); fl=1+.20*u; fold=1+.035*u*math.sin(a*7+1.3)+.02*u*math.sin(a*11); V.append((cx+rx*fl*fold*math.cos(a),cy+ry*fl*fold*math.sin(a)-(.012 if i>n-3 else 0),z0+(z1-z0)*u))
+            a=math.pi*(-.5)+2*math.pi*i/n+(.05 if i==n else 0); fl=1+(.62*u**1.25 if dress else .20*u); fold=1+.035*u*math.sin(a*7+1.3)+.02*u*math.sin(a*11); V.append((cx+rx*fl*fold*math.cos(a),cy+ry*fl*fold*math.sin(a)-(.012 if i>n-3 else 0),z0+(z1-z0)*u))
     for j in range(m):
         for i in range(n): k=j*(n+1)+i; Fc.append((k,k+1,k+n+2,k+n+1))
     me=bpy.data.meshes.new('coatskirt'); me.from_pydata(V,[],Fc); [setattr(p,'use_smooth',True) for p in me.polygons]; uvl=me.uv_layers.new()
@@ -442,6 +449,8 @@ def topcoat(c,col):
     n_=N('wool%s'%c.name); p=n_.a('ShaderNodeBsdfPrincipled'); uv=n_.a('ShaderNodeUVMap').outputs[0]; q=n_.mul(n_.ramp(n_.noise(uv,55,5,.7),[(.35,.62),(.65,1.12)]),col); n_.l(q,p.inputs['Base Color']); p.inputs['Roughness'].default_value=.92; p.inputs['Specular IOR Level'].default_value=.2; p.inputs['Sheen Weight'].default_value=.05; p.inputs['Sheen Roughness'].default_value=.5; b=n_.a('ShaderNodeBump'); b.inputs['Strength'].default_value=.5; b.inputs['Distance'].default_value=.02; n_.l(n_.noise(uv,9,5,.6),b.inputs['Height']); n_.l(b.outputs[0],p.inputs['Normal']); n_.l(p.outputs[0],n_.o.inputs[0])
     for q in(o,k): q.data.materials.clear(); q.data.materials.append(n_.m); q['part']='coat'
 for n,col in(('m1',(.085,.060,.038)),('m3',(.030,.030,.034)),('m6',(.13,.105,.07)),('m2',(.055,.045,.034)),('m8',(.050,.054,.050)),('f3',(.12,.075,.040)),('f5',(.075,.012,.014))): topcoat(SRC[n],col)
+for n,col in(('f1',(.075,.013,.014)),('f2',(.018,.036,.034)),('f4',(.125,.085,.045))): topcoat(SRC[n],col,True)
+DYE=((1,1,1),(.50,.52,.60),(1.3,1.25,1.12),(.70,.72,.68))
 PEOPLE=[]; SKINNED={o.name for c in SRC.values() for o in c.objects if o.type=='MESH' and len(o.data.vertices)==19158}
 def person(src,clip,x,y,face,phase=0,speed=None,tint=None,k=0,z=KH,scale=1,path=None):
     """instance a cast member; walkers get speed>0 and wrap every loop"""
@@ -458,7 +467,7 @@ def person(src,clip,x,y,face,phase=0,speed=None,tint=None,k=0,z=KH,scale=1,path=
             for i,s in enumerate(sl):
                 if not s.material: continue
                 s.link='OBJECT'
-                if part=='coat': mt=o.material_slots[i].material
+                if part=='coat': mt=retint(o.material_slots[i].material,DYE[(k+len(PEOPLE))%4],1,None)
                 elif part=='shoe': mt=leather if src[0]=='m' else o.material_slots[i].material
                 elif part=='hat' and o.material_slots[i].material.name.startswith('tweed'): mt=o.material_slots[i].material
                 elif part=='hat': mt=retint(o.material_slots[i].material,tuple(v*2.4 for v in FELT[(k+len(src))%4]),.1,.85)

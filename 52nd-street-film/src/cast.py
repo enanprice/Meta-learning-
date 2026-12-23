@@ -15,7 +15,7 @@ class Path:
         d=min(max(d,0),s.L-1e-5); import bisect; i=min(bisect.bisect_right(s.s,d)-1,len(s.p)-2); u=(d-s.s[i])/max(1e-9,s.s[i+1]-s.s[i]); return s.p[i].lerp(s.p[i+1],u)
     def at(s,d):
         a,b=s.pos(d-.18),s.pos(d+.18); t=b-a; return s.pos(d),math.atan2(t.y,t.x)
-def inside(d,side=1): return [(DOOR[d]+side*.95,YF+1.55),(DOOR[d],YF+1.5),(DOOR[d],YF-.7)]
+def inside(d,side=1): return [(DOOR[d]+side*.95,YF+1.55),(DOOR[d],YF+1.5),(DOOR[d],YF-.7),(DOOR[d],14.9)]
 WALK=[]
 def cast():
     W=mocap.walk; I=mocap.idle
@@ -28,14 +28,14 @@ def cast():
     IN=lambda d,s=1:inside(d,s)[::-1]
     D=DOOR; A,B=14.2,14.82   # two clear lanes between kerb furniture and the stoops
     walker('m1','Proud_FW',[(1.2,A),(D['deuces']-.9,A)]+IN('deuces'),1.0,1.08,None,0)
-    walker('f1','Proud_FW',inside('deuces',-1)+[(D['deuces']-1.2,B),(D['ryan']+1.4,B)]+IN('ryan',1),.6,1.0,None,1)
+    walker('f1','Proud_FW',inside('deuces',-1)+[(D['deuces']-1.2,B),(D['ryan']+1.4,B)]+IN('ryan',1)[:-1],.6,1.02,None,1)
     walker('m3','Proud_FW',inside('onyx',-1)+[(D['onyx']-1.2,A),(D['deuces']+1.4,A)]+IN('deuces',1),13.0,1.12,None,3)
     walker('f4','Proud_FW',inside('deuces',-1)+[(D['deuces']+1.1,B),(D['suey']-1,B)]+IN('suey'),5.0,1.0,None,3)
     walker('m5','Strutting_FW',inside('suey')+[(D['suey']+1.0,A),(D['onyx']-.8,A)]+IN('onyx'),1.0,.80,None,2)
     walker('m7','Neutral_FW',[(1.0,B),(D['ryan']-.7,B)]+IN('ryan'),7.0,.68,None,0)
     walker('m2','LeanBack_FW',inside('ryan',-1)+[(D['ryan']-.8,A),(1.0,A)],16.5,.66,None,0)
     walker('m8','Proud_FW',inside('famous',-1)+[(D['famous']-1,A),(D['onyx']+1,A)]+IN('onyx',-1),4.0,1.16,(.16,.15,.14),1)
-    walker('f5','Proud_FW',inside('famous',-1)+[(D['famous']-1.3,B),(D['onyx']+1.4,B)]+IN('onyx',-1),5.2,1.24,(.30,.07,.08),1)
+    walker('f5','Proud_FW',inside('famous',-1)[1:]+[(D['famous']-1.3,B),(D['onyx']+1.4,B)]+IN('onyx',-1)[:-1],5.2,1.24,(.30,.07,.08),1)
     walker('m2','Proud_FW',[(1.0,A),(D['deuces']-1.6,A)]+IN('deuces',-1),10.5,1.12,(.42,.35,.28),2)
     walker('f2','Proud_FW',inside('ryan',1)+[(D['ryan']+1.4,A),(D['deuces']-1.4,A)]+IN('deuces',-1),10.0,1.05,(.12,.30,.26),0)
     walker('m4','Strutting_FW',inside('ryan',-1)+[(D['ryan']-.8,B),(1.0,B)],1.0,.9,(.14,.13,.12),1)

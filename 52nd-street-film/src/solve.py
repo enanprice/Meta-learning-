@@ -9,7 +9,7 @@ for i in I:
     tr[i]=a
 ot={i:np.array([next(([x,y] for j,x,y in P(k/10) if j==i),[np.nan]*2) for k in range(M)]) for i in O if PEOPLE[i]['speed']}
 def bad(i,A,j,B):
-    d=np.hypot(*(A-B).T); d=np.where((A[:,1]>YF)&(B[:,1]>YF),9,d); d=d[~np.isnan(d)]; return np.maximum(0,.56-d).sum() if len(d) else 0
+    d=np.hypot(*(A-B).T); d=np.where((A[:,1]>YF)&(B[:,1]>YF),9,d); d=d[~np.isnan(d)]; return np.maximum(0,.62-d).sum() if len(d) else 0
 names=[nm(i) for i in I]; print(names); ix={n:k for k,n in enumerate(names)}
 cp=[('m8.001w','f5.001w')]
 def cost(s):
