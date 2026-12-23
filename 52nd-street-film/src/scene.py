@@ -318,17 +318,60 @@ area((.1,-1.3,CAMZ+.62),.30,(1,.60,.33),46,(math.radians(66),0,math.radians(-36)
 # ---------- people
 with bpy.data.libraries.load(HERE+'/people.blend') as (a,b): b.collections=[n for n in a.collections if n.startswith('P_')]
 SRC={c.name[2:]:c for c in b.collections}; leather=flat('leather',(.02,.012,.008),.22,coat=.5); stock=flat('stock',(.10,.055,.035),.5)
-HAIR=[(.030,.018,.012),(.012,.009,.008),(.10,.045,.018),(.30,.18,.07)]; FELT=[(.10,.085,.07),(.06,.045,.032),(.16,.13,.10),(.035,.035,.038)]
-def retint(m,col,sat=.15,rough=None):
+HAIR=[(.030,.018,.012),(.012,.009,.008),(.10,.045,.018),(.13,.075,.032)]; FELT=[(.10,.085,.07),(.06,.045,.032),(.16,.13,.10),(.035,.035,.038)]
+def mean(img,_c={}):
+    if img.name not in _c: a=np.empty(len(img.pixels),'f'); img.pixels.foreach_get(a); a=a.reshape(-1,4); _c[img.name]=a[a[:,3]>.5][:,:3].mean(0).tolist()
+    return _c[img.name]
+def retint(m,col,sat=.15,rough=None,cloth=False):
     m=m.copy(); p=[q for q in m.node_tree.nodes if q.type=='BSDF_PRINCIPLED']
     for p in p:
         i=p.inputs['Base Color']; nt=m.node_tree
         if i.is_linked:
-            h=nt.nodes.new('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value=sat; nt.links.new(i.links[0].from_socket,h.inputs['Color']); x=nt.nodes.new('ShaderNodeMix'); x.data_type='RGBA'; x.blend_type='MULTIPLY'; x.inputs[0].default_value=1; x.inputs[7].default_value=(*col,1); nt.links.new(h.outputs[0],x.inputs[6]); nt.links.new(x.outputs[2],i)
+            h=nt.nodes.new('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value=sat; src=i.links[0].from_socket
+            if cloth and src.node.type=='TEX_IMAGE':   # painted-on seam lines -> half strength, real creases from relief
+                f=nt.nodes.new('ShaderNodeMix'); f.data_type='RGBA'; f.inputs[0].default_value=.86; nt.links.new(src,f.inputs[6]); f.inputs[7].default_value=(*mean(src.node.image),1); src=f.outputs[2]
+                uv=nt.nodes.new('ShaderNodeTexCoord'); z=nt.nodes.new('ShaderNodeTexNoise'); z.inputs['Scale'].default_value=13; z.inputs['Detail'].default_value=3; z.inputs['Distortion'].default_value=1.4; nt.links.new(uv.outputs['UV'],z.inputs['Vector']); bp=nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.55; bp.inputs['Distance'].default_value=.03; nt.links.new(z.outputs[0],bp.inputs['Height'])
+                if p.inputs['Normal'].is_linked: nt.links.new(p.inputs['Normal'].links[0].from_socket,bp.inputs['Normal'])
+                nt.links.new(bp.outputs[0],p.inputs['Normal']); p.inputs['Sheen Weight'].default_value=.12
+            nt.links.new(src,h.inputs['Color']); x=nt.nodes.new('ShaderNodeMix'); x.data_type='RGBA'; x.blend_type='MULTIPLY'; x.inputs[0].default_value=1; x.inputs[7].default_value=(*col,1); nt.links.new(h.outputs[0],x.inputs[6]); nt.links.new(x.outputs[2],i)
         else: i.default_value=(*col,1)
         if rough and not p.inputs['Roughness'].is_linked: p.inputs['Roughness'].default_value=rough
         p.inputs['Specular IOR Level'].default_value=.3
     return m
+def court(o,tone):
+    """turn the stock sock+trainer into a 1950s court shoe: slimmer last, tapered toe, low topline cut in the shader, nylon above it"""
+    for v in o.data.vertices:
+        c=v.co; sx=1 if c.x>0 else -1; toe=max(0,min(1,(-c.y-.10)/.10)); k=.84-.16*toe if c.z<.09 else .80+.14*min(1,(c.z-.09)/.12); c.x=sx*(.172+(abs(c.x)-.172)*k)
+        if c.z>.09: c.y*=k
+        elif c.y<-.02: c.z=min(c.z,c.z*.80+.004)
+    P=((-.205,.085),(-.137,.085),(-.118,.048),(-.060,.046),(-.015,.062),(.022,.078)); at=o.data.attributes.new('nylon','FLOAT','POINT')   # height above the topline, toe to heel
+    at.data.foreach_set('value',[v.co.z-float(np.interp(v.co.y,*zip(*P))) for v in o.data.vertices])
+    m=bpy.data.materials.new('court'); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']; g=nt.nodes.new('ShaderNodeAttribute'); g.attribute_name='nylon'
+    q=nt.nodes.new('ShaderNodeMath'); q.operation='GREATER_THAN'; nt.links.new(g.outputs['Fac'],q.inputs[0]); q.inputs[1].default_value=0
+    for n,lo,hi in(('Base Color',(.014,.008,.007,1),(*tone,1)),('Roughness',(.2,)*3+(1,),(.42,)*3+(1,))):
+        d=nt.nodes.new('ShaderNodeMix'); d.data_type='RGBA'; nt.links.new(q.outputs[0],d.inputs[0]); d.inputs[6].default_value=lo; d.inputs[7].default_value=hi; nt.links.new(d.outputs[2],b.inputs[n])
+    o.data.materials.clear(); o.data.materials.append(m)
+def trim(c):
+    """hair stops at the hat band instead of poking through the brim"""
+    hat=[o for o in c.objects if o.get('part')=='hat']; hair=[o for o in c.objects if o.type=='MESH' and any(h in o.name.lower() for h in('bob','short0','afro'))]
+    if not(hat and hair): return
+    import bmesh; from mathutils.kdtree import KDTree; H=[hat[0].matrix_world@v.co for v in hat[0].data.vertices]; kd=KDTree(len(H)); [kd.insert(p,i) for i,p in enumerate(H)]; kd.balance(); cx=sum(p.x for p in H)/len(H); cy=sum(p.y for p in H)/len(H)
+    for o in hair:
+        def under(v):   # height of the brim nearest in bearing to this strand
+            p=o.matrix_world@v.co; a=math.atan2(p.y-cy,p.x-cx); q=kd.find(Vector((cx+.11*math.cos(a),cy+.14*math.sin(a),p.z)))[0]; return p.z>q.z-.004
+        bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if under(v)],context='VERTS'); bm.to_mesh(o.data); bm.free()
+for c in SRC.values(): trim(c)
+for o in SRC['m7'].objects:   # this cap ships without a material
+    if o.get('part')=='hat' and not o.data.materials: o.data.materials.append(flat('tweed',(.05,.042,.034),.95,bump=.5))
+DARK=('m2','m4','m7','f2','f5')
+for n,c in SRC.items():
+    for o in c.objects:
+        if o.type!='MESH': continue
+        if n[0]=='f' and o.get('part')=='shoe': court(o,(.075,.035,.02) if n in DARK else (.30,.165,.10))
+        if len(o.data.vertices)==19158 and n not in DARK:   # the scanned skins are lit for a studio; real skin reflects about 45%
+            for s in o.material_slots:
+                for p in [q for q in s.material.node_tree.nodes if q.type=='BSDF_PRINCIPLED' and q.inputs['Base Color'].is_linked]:
+                    nt=s.material.node_tree; x=nt.nodes.new('ShaderNodeMix'); x.data_type='RGBA'; x.blend_type='MULTIPLY'; x.inputs[0].default_value=1; x.inputs[7].default_value=(.66,.56,.50,1); nt.links.new(p.inputs['Base Color'].links[0].from_socket,x.inputs[6]); nt.links.new(x.outputs[2],p.inputs['Base Color'])
 PEOPLE=[]; SKINNED={o.name for c in SRC.values() for o in c.objects if o.type=='MESH' and len(o.data.vertices)==19158}
 def person(src,clip,x,y,face,phase=0,speed=None,tint=None,k=0,z=KH,scale=1,path=None):
     """instance a cast member; walkers get speed>0 and wrap every loop"""
@@ -345,10 +388,11 @@ def person(src,clip,x,y,face,phase=0,speed=None,tint=None,k=0,z=KH,scale=1,path=
             for i,s in enumerate(sl):
                 if not s.material: continue
                 s.link='OBJECT'
-                if part=='shoe': mt=leather
-                elif part=='hat': mt=retint(o.material_slots[i].material,tuple(v*4 for v in FELT[(k+len(src))%4]),.1,.85)
-                elif part=='suit': mt=retint(o.material_slots[i].material,tuple(v*1.5 for v in (tint or o['tint'])),.22,.8)
-                elif any(h in nm for h in('bob','short','afro')): mt=retint(o.material_slots[i].material,tuple(v*(1.6 if 'bob02' in nm else 4) for v in HAIR[(k+len(nm))%4]),.3,.45)
+                if part=='shoe': mt=leather if src[0]=='m' else o.material_slots[i].material
+                elif part=='hat' and o.material_slots[i].material.name.startswith('tweed'): mt=o.material_slots[i].material
+                elif part=='hat': mt=retint(o.material_slots[i].material,tuple(v*2.4 for v in FELT[(k+len(src))%4]),.1,.85)
+                elif part=='suit': mt=retint(o.material_slots[i].material,tuple(v*1.5 for v in (tint or o['tint'])),.22,.8,True)
+                elif any(h in nm for h in('bob','short','afro')): mt=retint(o.material_slots[i].material,tuple(v*(.9 if 'bob02' in nm else 4) for v in HAIR[(k+len(nm))%4]),.3,.45)
                 else:
                     mt=o.material_slots[i].material
                     if o.name in SKINNED: 
