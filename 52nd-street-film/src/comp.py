@@ -19,7 +19,10 @@ def frame(i):
     a=(ix>.5).astype('f'); a=cv2.erode(a,np.ones((2,2)))
     rel=np.abs(cv2.GaussianBlur(d,(0,0),1.6)).max(2)/(E0.max(2)*.9+.012); m=np.clip((rel-.035)/.07,0,1); m=cv2.GaussianBlur(cv2.dilate(m,np.ones((5,5))),(0,0),2.2)
     A=up(a,cv2.INTER_LINEAR)[...,None]; A=np.clip(A,0,1)
-    y=(1-A)*(plate-flick(i/fps)*sign+up(d*m[...,None]))+A*up(x)
+    # light added by movers adds; light they block scales (so it can never go below black); big changes take the frame itself
+    ratio=np.clip((x+.004)/(E0+.004),0,1); ratio=1-(1-cv2.GaussianBlur(ratio,(0,0),1.0))*m[...,None]
+    big=cv2.GaussianBlur(cv2.dilate(np.clip((np.abs(cv2.GaussianBlur(d,(0,0),2)).max(2)-.05)/.10,0,1),np.ones((5,5))),(0,0),2); A=np.maximum(A,up(big,cv2.INTER_LINEAR)[...,None])
+    y=(1-A)*((plate-flick(i/fps)*sign)*up(ratio,cv2.INTER_LINEAR)+np.maximum(up(np.maximum(d,0)*m[...,None]),0))+A*up(x)
     y=grade(np.maximum(y,0),EXP,mist); r=np.random.default_rng(i); return ((y*255+r.random(y.shape,'f')).clip(0,255)).astype('u1').tobytes()  # dither against banding
 if __name__=='__main__':
     n=20*fps; p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(fps),'-i','-','-c:v','libx264','-preset','slow','-crf',crf,'-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709:out_range=tv','-movflags','+faststart','-g','48',out],stdin=subprocess.PIPE)
