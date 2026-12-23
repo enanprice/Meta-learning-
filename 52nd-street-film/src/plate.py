@@ -12,7 +12,7 @@ if 'signs' in sys.argv:   # sign boards get weathered, matt enamel so tubes stop
                 for n in ('Roughness','Coat Weight'):
                     for l in list(q.inputs[n].links): MATS[k].node_tree.links.remove(l)
                 q.inputs['Roughness'].default_value=.62; q.inputs['Coat Weight'].default_value=0
-    h=[o for o in bpy.data.objects if o.type=='FONT' and abs(o.matrix_world.translation.y-(YF-.245))<.004]; print('HIDE',[(o.name,o.type,round(o.location.x,1)) for o in h],flush=True); assert h
+    F=[o for o in bpy.data.objects if o.type=='FONT']; h=[o for o in F if len(o.data.body)>1 and not o.data.bevel_depth and any(q.data.bevel_depth and q.data.body==o.data.body and (q.matrix_world.translation-o.matrix_world.translation).length<.15 for q in F)]; print('HIDE',[(o.name,o.type,round(o.location.x,1)) for o in h],flush=True); assert h
     for o in h: o.hide_render=True
     S.render.use_border=True; S.render.use_crop_to_border=False; S.render.border_min_x,S.render.border_max_x,S.render.border_min_y,S.render.border_max_y=0,1,.42,1
 sfx='_s' if 'signs' in sys.argv else ''
