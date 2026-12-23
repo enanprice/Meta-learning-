@@ -3,7 +3,10 @@ import sys,subprocess,os,cv2,numpy as np; from grade import *
 from concurrent.futures import ThreadPoolExecutor
 D,fps,out=sys.argv[1],int(sys.argv[2]),sys.argv[3]; W,H,crf=(int(sys.argv[4]),int(sys.argv[5]),sys.argv[6]) if len(sys.argv)>6 else (1920,1080,'19'); cv2.setNumThreads(1)
 up=lambda x,i=cv2.INTER_CUBIC: cv2.resize(x,(W,H),interpolation=i)
-plate,mist=rd('plate.exr',('Combined','Mist')); plate,mist=up(plate,cv2.INTER_AREA),up(mist,cv2.INTER_AREA); dark=up(rd('plate_off.exr'),cv2.INTER_AREA); sign=np.maximum(plate-dark,0)
+plate,mist=rd('plate.exr',('Combined','Mist')); plate,mist=up(plate,cv2.INTER_AREA),up(mist,cv2.INTER_AREA); dark=up(rd('plate_off.exr'),cv2.INTER_AREA)
+if os.path.exists('plate_s.exr'):   # re-rendered sign boards: upper strip only, feathered into the original below the signs
+    f=np.clip((600-np.arange(H)*1080/H)/60,0,1).astype('f')[:,None,None]; plate=plate*(1-f)+up(rd('plate_s.exr'),cv2.INTER_AREA)*f; dark=dark*(1-f)+up(rd('plate_off_s.exr'),cv2.INTER_AREA)*f
+sign=np.maximum(plate-dark,0)
 E0=rd(D+'/empty.exr'); h0,w0=E0.shape[:2]; EXP=1.35
 def flick(t):   # tired transformer: mostly steady, two short stutters a loop
     f=0
