@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>52nd Street, 1956</title>
+<meta name="claude:search" content="An ambient moving picture: 52nd Street, Manhattan, about 1956, at one in the morning, seen from a second-floor window. Jazz clubs, neon, wet asphalt, a taxi, people outside the doors. Click for sound: real live jazz recordings, heard from across the street.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;background:#060404;overflow:hidden}
+  video,canvas,img{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%;display:block}
+  #bar{position:fixed;left:22px;bottom:18px;display:flex;gap:4px;align-items:center;font:14px/1 Georgia,'Times New Roman',serif;color:#f1dcbc;opacity:0;transition:opacity .6s;text-shadow:0 1px 3px #000}
+  body.on #bar,#bar:focus-within{opacity:1}
+  body:not(.on){cursor:none}
+  button,summary{font:inherit;color:inherit;background:rgba(14,8,5,.62);border:0;border-radius:3px;padding:11px 14px;cursor:pointer;text-shadow:inherit;list-style:none}
+  button:hover,summary:hover{background:rgba(58,30,14,.85)} :focus-visible{outline:2px solid #f0a95a;outline-offset:2px}
+  #now{padding:0 10px;font-style:italic}
+  details{position:relative} summary::-webkit-details-marker{display:none}
+  details>div{position:absolute;left:0;bottom:46px;width:min(440px,calc(100vw - 60px));max-height:62vh;overflow:auto;background:rgba(14,8,5,.93);padding:16px 18px;line-height:1.5;font-size:13px;border-radius:3px;text-shadow:none}
+  details p{margin:0 0 9px} a{color:#f3b878}
+  @media (max-width:560px){#bar{flex-wrap:wrap;left:12px;right:12px}#now{order:9;width:100%;padding:8px 2px}details>div{position:fixed;left:12px;bottom:110px;width:calc(100vw - 60px)}}
+</style>
+</head>
+<body class="on">
+<video id="v" src="street.mp4" poster="poster.jpg" muted loop playsinline autoplay preload="auto" aria-label="52nd Street at night, about 1956, seen from a window"></video>
+<canvas id="c" aria-hidden="true"></canvas>
+<div id="bar">
+  <button id="snd">Open the window</button>
+  <button id="nxt" hidden>Next tune</button>
+  <button id="full">Full screen</button>
+  <details><summary>Credits</summary><div>
+    <p><b>Music.</b> Blue Monk, C minor Blues, Straight No Chaser: from <i>Jazz Night</i>, recorded live at Jazz at Mladost Club. Sandu: Hugo “Droopy” Contini, <i>Surpriscording</i>. Both <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</a>, via the Internet Archive, filtered here to sound like they come from across the street. Non-commercial use only.</p>
+    <p><b>Movement.</b> 100STYLE motion capture (Mason, Starke, Komura), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adapted.</p>
+    <p><b>Models</b>, all CC BY 4.0 via Sketchfab, modified: 1957 Buick Roadmaster and 1953 Skylark (everhard), 1955 Buick Special (robinmikart), Cadillac 75 and Chrysler Saratoga (roh3d), Pontiac 1953 (Siromaha_Dmitry), Old Taxicab (DanielZhabotinsky), 1950 Packard (fortcomic121), Ford Country Sedan (Dodocaedro), Studebaker (Allie2k), Fire Escape (KnightFallows), Old mailbox (few_blend), American fire hydrant (Fayruso).</p>
+    <p><b>Also.</b> People from MakeHuman, surfaces and props from Poly Haven, both CC0. Rendered in Blender Cycles.</p>
+  </div></details>
+  <span id="now" role="status"></span>
+</div>
+<script>
+const $=i=>document.getElementById(i), v=$('v'), c=$('c'), still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const play=()=>v.play().catch(()=>{});
+if(still){v.autoplay=false;v.pause()} else play();
+
+/* ---- air: everything that should never repeat (smoke, steam, drizzle, grain) is computed live over the film ---- */
+const gl=c.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power'});
+const FS=`precision highp float;uniform sampler2D t;uniform vec2 R,S,O;uniform float T,F;varying vec2 p;
+float h(vec2 q){vec3 a=fract(vec3(q.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 q){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(q);q=mat2(1.6,1.2,-1.2,1.6)*q+7.1;a*=.5;}return s;}
+vec3 near(vec2 u,float r){vec3 s=vec3(0);for(int i=0;i<6;i++){float a=float(i)*1.047+.4;s+=texture2D(t,u+vec2(cos(a),sin(a)*1.6)*r).rgb;}return s/6.;}
+float ribbon(vec2 q,float k){ /* cigarette smoke: a smooth thread that goes turbulent as it climbs and cools */
+  float y=q.y,a=smoothstep(.05,.34,y);float w=(n(vec2(y*7.-T*.42,k))-.5)*.10*a+(n(vec2(y*19.-T*.9,k+4.))-.5)*.035*a*a+(n(vec2(T*.13,k))-.5)*.10*y;
+  float d=(q.x-w-y*.05)/(.0018+.020*a*y*2.+.008*a);return exp(-d*d)*(.55+.45*n(vec2(y*13.-T*.7,q.x*40.)))/(1.+3.2*a);}
+void main(){
+  vec2 weave=vec2(n(vec2(T*3.1,1.))-.5,n(vec2(T*2.7,9.))-.5)*vec2(.00035,.0005);
+  vec2 u=p*S+O+weave;vec3 x=texture2D(t,u).rgb;float as=1.7778;
+  /* steam from the manhole: buoyant, spreads as it rises, takes the colour of the light around it */
+  vec2 q=(vec2(.5643,.862)-u)*vec2(-as,1.);
+  if(q.y>-.01&&q.y<.46&&abs(q.x)<.34){float y=max(q.y,0.);q.x-=y*y*.55+(n(vec2(y*4.-T*.35,2.))-.5)*.10*y;
+    float gust=.45+.55*n(vec2(T*.11,5.));vec2 f=vec2(q.x*9./(1.+y*3.),y*7.-T*.62);float s=fb(f+fb(f*.7+T*.1)*1.4);
+    float w=.022+y*.27;s=smoothstep(.28,.80,s)*exp(-q.x*q.x/(w*w))*smoothstep(-.01,.03,q.y)*pow(1.-y/.46,1.6)*gust;
+    x+=(near(u,.05)*1.05+near(u,.12)*.7+.05)*s*(1.-x)*2.3;}
+  vec2 e=(vec2(.9325,.737)-u)*vec2(-as,1.);
+  if(e.y>0.&&e.y<.75&&abs(e.x)<.3){float s=(ribbon(e,1.)+.7*ribbon(e+vec2(.003,0.),8.))*(1.-smoothstep(.42,.75,e.y));x+=vec3(.62,.47,.36)*s*.68*(1.-x);}
+  /* drizzle: only shows where a light catches it */
+  vec3 L=near(u,.035);float lit=smoothstep(.16,.62,max(L.r,L.g));
+  if(lit>0.){float r=0.;for(int i=0;i<2;i++){float k=float(i),z=120.+k*90.;vec2 g=vec2(u.x*z*as+u.y*9.,u.y*(5.+k*4.)-0.);g.y-=T*(6.5-k*1.5);float id=h(floor(vec2(g.x,0.))+k*17.);g.y+=id*31.;vec2 l=fract(g);r+=step(.93,h(floor(g)+k))*smoothstep(.5,.0,abs(l.x-.5))*smoothstep(0.,.3,l.y)*smoothstep(.55,.3,l.y);}x+=L*r*lit*.20*(1.-x);}
+  /* film grain: strongest in the mid shadows, clumped, a new plate 24 times a second */
+  vec2 G=gl_FragCoord.xy*F;float ft=floor(T*24.);vec2 o=vec2(h(vec2(ft,1.)),h(vec2(ft,2.)))*311.;
+  float l=dot(x,vec3(.3,.59,.11));float g=(n(G*.75+o)-.5)*.65+(h(floor(G)+o)-.5)*.35;vec3 cg=vec3(n(G*.6+o+40.),n(G*.6+o+80.),n(G*.6+o+120.))-.5;
+  x+=(g*.085+cg*.03)*(.35+1.5*sqrt(max(l,0.))*(1.-l));
+  gl_FragColor=vec4(x,1);}`;
+let draw=null;
+if(gl){
+  const sh=(k,s)=>{const o=gl.createShader(k);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+  const P=gl.createProgram();gl.attachShader(P,sh(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 p;void main(){p=vec2(a.x,-a.y)*.5+.5;gl_Position=vec4(a,0,1);}'));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(P);
+  if(gl.getProgramParameter(P,gl.LINK_STATUS)){
+    gl.useProgram(P);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(P,0,'a');gl.vertexAttribPointer(gl.getAttribLocation(P,'a'),2,gl.FLOAT,false,0,0);
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());for(const [a,b] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,a,b);
+    const U=n=>gl.getUniformLocation(P,n),uS=U('S'),uO=U('O'),uT=U('T'),uF=U('F'),t0=Math.random()*400;let have=0;
+    draw=t=>{
+      const k=Math.min(devicePixelRatio||1,1920/innerWidth,1.5),w=Math.round(innerWidth*k),h=Math.round(innerHeight*k);if(c.width!==w||c.height!==h){c.width=w;c.height=h;gl.viewport(0,0,w,h)}
+      if(v.readyState>1){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,v);have=1}
+      c.style.visibility=have?'visible':'hidden';if(!have)return;
+      const A=w/h,B=16/9,sx=Math.min(1,A/B),sy=Math.min(1,B/A);gl.uniform2f(uS,sx,sy);gl.uniform2f(uO,(1-sx)*.62,(1-sy)*.5);gl.uniform1f(uT,still?t0:t0+t/1000);gl.uniform1f(uF,1080/Math.max(h,1)<1?1080/h:1);gl.drawArrays(gl.TRIANGLES,0,3)};
+  }
+}
+if(!draw)c.remove();
+
+/* ---- sound ---- */
+const TUNES=[['blue-monk','Blue Monk'],['c-minor-blues','C minor Blues'],['straight-no-chaser','Straight No Chaser'],['sandu','Sandu']];
+/* how loud passing traffic is, worked out from the same speeds and distances that drive the cars */
+const CAR=[.3,.33,.36,.39,.41,.43,.44,.43,.42,.4,.37,.34,.3,.27,.24,.22,.19,.16,.14,.11,.09,.08,.06,.05,.05,.04,.03,.03,.03,.02,.02,.03,.03,.03,.03,.03,.03,.03,.03,.03,.03,.04,.04,.04,.05,.06,.06,.07,.08,.09,.1,.1,.11,.12,.13,.13,.14,.15,.16,.17,.18,.19,.21,.23,.25,.28,.32,.37,.43,.51,.61,.72,.84,.95,1,.98,.9,.78,.6,.42];
+let au,ac,tyre,out,i=0;
+const say=s=>$('now').textContent=s;
+function tune(){au.src=TUNES[i][0]+'.mp3';au.play().then(()=>say(TUNES[i][1])).catch(()=>say('The sound was blocked. Click again.'))}
+function start(){
+  ac=new (window.AudioContext||webkitAudioContext)();out=ac.createGain();out.connect(ac.destination);
+  const b=ac.createBuffer(1,ac.sampleRate*7,ac.sampleRate),d=b.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1;
+  const noise=(type,f,q,g)=>{const s=ac.createBufferSource(),F=ac.createBiquadFilter(),G=ac.createGain();s.buffer=b;s.loop=true;F.type=type;F.frequency.value=f;F.Q.value=q;G.gain.value=g;s.connect(F).connect(G).connect(out);s.start();return G};
+  noise('lowpass',110,.4,.085);noise('bandpass',5200,.5,.0035);tyre=[noise('bandpass',1500,.5,0),noise('lowpass',150,.8,0)];
+  au=new Audio();au.addEventListener('ended',()=>{i=(i+1)%TUNES.length;tune()});au.addEventListener('error',()=>say('That tune would not load.'));tune();
+}
+function sound(){
+  if(!au){start();$('nxt').hidden=false}
+  else if(au.paused){ac.resume();out.gain.value=1;au.play().then(()=>say(TUNES[i][1])).catch(()=>say('The sound was blocked. Click again.'))}
+  else{au.pause();out.gain.value=0;say('')}
+  $('snd').textContent=out.gain.value?'Close the window':'Open the window';
+}
+$('snd').onclick=sound;$('nxt').onclick=()=>{i=(i+1)%TUNES.length;if(au.paused)sound();tune()};
+function full(){try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch(()=>say('Full screen is not available here.'))}catch(e){say('Full screen is not available here.')}}
+$('full').onclick=full;
+addEventListener('keydown',e=>{if(e.target.closest('button,summary,a')&&(e.key===' '||e.key==='Enter'))return;const k=e.key.toLowerCase();if(k==='f')full();if(k==='m'||k===' '){e.preventDefault();sound()}if(k==='n'&&au)$('nxt').click()});
+let idle;const wake=()=>{document.body.classList.add('on');clearTimeout(idle);idle=setTimeout(()=>{if(!document.querySelector('details[open]'))document.body.classList.remove('on')},4000)};
+for(const e of ['pointermove','pointerdown','keydown'])addEventListener(e,wake);wake();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!still)play()});
+
+let last=0;
+function tick(t){
+  requestAnimationFrame(tick);if(t-last<30)return;last=t;            /* about 30 a second is plenty, and kind to a laptop */
+  if(draw)draw(t);
+  if(tyre){const f=(v.currentTime*4)%80,a=f|0,e=CAR[a]+(CAR[(a+1)%80]-CAR[a])*(f-a);tyre[0].gain.setTargetAtTime(e*.05,ac.currentTime,.08);tyre[1].gain.setTargetAtTime(e*.16,ac.currentTime,.08)}
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
