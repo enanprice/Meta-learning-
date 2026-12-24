@@ -28,3 +28,7 @@ for k in range(int(T*10)):
             if d<.60: e=B.setdefault((nm(i),nm(j)),[9,k/10,x,y]); e[0]=min(d,e[0])
 for k,v in B.items(): print('HIT',k,[round(float(z),2) for z in v])
 print('collisions',len(B))
+
+for i,p in enumerate(PEOPLE):   # people standing still against posts and the area railing
+    if p['speed']: continue
+    x,y=p['x'],p['y']; d=min([math.hypot(x-X,y-Y)-r for X,Y,r in OB]+[abs(y-(YF-1.15)) if 8.1<x<12.4 else 9]); print('STAND',nm(i),round(d,2),'HIT' if d<.33 else '')

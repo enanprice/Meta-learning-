@@ -68,6 +68,16 @@ def walk(name,secs=4.0):
     gaze(res)
     _cache[name]=(res,off,dist/(N/fps),N,fps); print(name,'cost %.1f loop %.2fs speed %.2f'%(best[0],N/fps,dist/(N/fps))); return _cache[name]
 CALM=dict(HandsInPockets_ID=(6.5,29),Neutral_ID=(7.5,27),ArmsFolded_ID=(6.8,25),Elated_ID=(6,19.5))   # seconds where the actor is just standing; outside it they walk on or strike the calibration T-pose
+def contrapposto(res,start):
+    """standing people rest on one leg: feet slide under one hip, the free knee gives and its heel lifts"""
+    k=int(start*7.3); s=1 if k%2 else -1; stand,free=('Left','Right') if s>0 else ('Right','Left'); r=math.radians
+    def turn(j,ax,a):
+        if j in res: res[j]=_R(np.array([a]),ax)[0]@res[j] if False else (M(ax,a)@res[j])
+    def M(ax,a): c,q=math.cos(a),math.sin(a); return np.array([[c,0,q],[0,1,0],[-q,0,c]]) if ax=='Y' else np.array([[1,0,0],[0,c,-q],[0,q,c]])
+    x=res[stand+'Hip']; lean=r(2.4+k%3*.4)
+    for S in('Left','Right'):
+        for j in('Hip','Knee'): turn(S+j,'Y',s*lean)
+    b=r(5+k%4*1.2); turn(free+'Hip','X',-b); turn(free+'Knee','X',b*1.05); turn(free+'Ankle','X',b*.75)
 def idle(name,T,start=3.0):
     """T-second standing loop: half the loop forwards through a calm stretch, half back, easing through both turns"""
     key=(name,T,start)
@@ -78,6 +88,7 @@ def idle(name,T,start=3.0):
     res={j:C@_ortho(H@(W[j][i]*(1-u[...,None])+W[j][i+1]*u[...,None]))@C.T for j in J}
     for S in('Left','Right'): d=(G(P[S+'Shoulder'])-G(P[S+'Wrist']))[:,1]; assert d.min()>12,(name,start,S,d.min())
     gaze(res); q=G(P['Hips'])/100; q=(H@(q-q.mean(0)).T).T; assert np.abs(q).max()<.2,(name,np.abs(q).max())
+    contrapposto(res,start)
     _cache[key]=(res,np.stack([q[:,0],-q[:,2],q[:,1]],1),0,N,fps); return _cache[key]
 MAP=dict(pelvis='Hips',spine_01='Chest',spine_02='Chest2',spine_03='Chest4',neck_01='Neck',head='Head')
 for s,S in(('l','Left'),('r','Right')):

@@ -20,7 +20,7 @@ WALK=[]
 def cast():
     W=mocap.walk; I=mocap.idle
     def walker(src,clip,pts,t0,vt=None,tint=None,k=0,chain=False,lane=0):
-        rig=person(src,W(clip),0,0,0,0,1,tint,k); p=PEOPLE[-1]; g=mocap.ground(rig,p['rest'],p['clip']); fps=p['clip'][4]
+        rig=person(src,W(clip),0,0,0,0,1,tint,k,key=f'{src}_{clip}'); p=PEOPLE[-1]; g=mocap.ground(rig,p['rest'],p['clip']); fps=p['clip'][4]
         rate=1.06 if vt is None else min(1.3,max(.85,vt/g['v'])); p.update(g=g,dl=mocap.lock(rig,p['rest'],p['clip'],g),rate=rate,path=Path(pts),t0=t0); 
         if chain: # clone relay: whole number of gait cycles per loop so hand-over is exact
             n=max(1,round(T*fps*rate/g['N'])); p['rate']=n*g['N']/(T*fps); p['chain']=n*g['D']
@@ -43,8 +43,8 @@ def cast():
     for j in range(3): walker('f3','Proud_FW',[(98,B),(47.5,B),(47.4,YF+2)],0,1.1,None,0,True)['j']=j
     H,NE,AF,EL='HandsInPockets_ID','Neutral_ID','ArmsFolded_ID','Elated_ID'
     idl=[('m1',AF,2.9,15.7,.9,(.4,.33,.26),1),('f5',NE,3.6,16.0,-1.2,(.5,.14,.12),0),('m4',NE,4.45,15.75,-.3,None,0),
-         ('m2',H,8.05,15.55,1.9,(.28,.24,.20),1),('f4',NE,8.95,15.45,-1.7,(.45,.30,.12),2),('m8',H,9.45,15.98,-.9,None,0),
-         ('m3',H,10.35,15.75,-1.9,(.22,.2,.19),0),('m5',EL,9.75,15.45,1.3,(.36,.30,.24),3),
+         ('m2',H,8.05,15.55,1.9,(.28,.24,.20),1),('f4',NE,8.82,15.46,-1.7,(.45,.30,.12),2),('m8',H,9.50,15.60,-.9,None,0),
+         ('m3',H,10.98,15.58,-1.9,(.22,.2,.19),0),('m5',EL,10.25,15.42,1.3,(.36,.30,.24),3),
          ('m7',NE,16.35,15.85,.2,(.10,.09,.09),0),('m3',AF,19.4,15.55,1.2,(.30,.27,.23),2),('f2',NE,20.3,15.45,-1.3,(.6,.12,.10),1),('m6',H,20.0,16.2,-.4,(.2,.18,.16),3),
          ('m1',H,22.3,15.6,.5,(.16,.15,.17),2),('f3',NE,22.95,15.45,-1.1,(.5,.36,.2),1),('m8',AF,24.0,16.2,-.1,(.3,.24,.18),3),
          ('f4',NE,28.7,15.75,1.0,(.55,.12,.1),1),('m2',NE,28.1,15.5,.8,(.2,.18,.16),0),('m5',H,29.4,16.3,-.2,(.12,.11,.11),1),('m1',NE,32.4,15.5,1.4,None,2),('f1',NE,33.2,15.6,-1.5,(.12,.13,.22),0),
@@ -53,7 +53,7 @@ def cast():
     if os.path.exists(HERE+'/t0.json'):
         for p,v in zip([p for p in PEOPLE if p['speed'] and 'chain' not in p],json.load(open(HERE+'/t0.json'))): p['t0']=v
     for i,(s,c,x,y,f,t,k) in enumerate(idl):
-        rig=person(s,I(c,T,9+i*2.3),x,y,f,0,None,t,k); p=PEOPLE[-1]; L=[]
+        rig=person(s,I(c,T,9+i*2.3),x,y,f,0,None,t,k,key=f'{s}_{c}_{9+i*2.3:g}'); p=PEOPLE[-1]; L=[]
         for q in range(0,p['clip'][3],15): Rw,P=mocap.fk(rig,p['rest'],p['clip'],q); L.append(min(v.z for v in mocap.soles(rig,p['rest'],Rw,P)))
         p['hz']=-float(np.median(L))
 # ---------- traffic with mass: speed profiles integrated, body on a damped spring, wheels roll without slip
@@ -114,6 +114,7 @@ def setpeople(t):
             if not vis: r.location.z=-30; continue
         else: f=t*fps; r.location=(p['x'],p['y'],p['z']+p['hz']); r.rotation_euler=(0,0,p['face'])
         mocap.pose(r,p['rest'],clip,f,p.get('dl'))
+        if 'L' in p: drape(p,f)
 def setcars(t):
     for c in CARS:
         u=t-c['t0']; vis=u>=0; q=c['sim'][min(len(c['sim'])-1,int(max(u,0)*120))]; X=q[0]; vis=vis and -8<=X<=104.1; o=c['o']
@@ -128,9 +129,12 @@ def setcars(t):
 def camera():
     c=bpy.data.cameras.new('cam'); o=bpy.data.objects.new('cam',c); S.collection.objects.link(o); S.camera=o; o.location=(.02,-.27,CAMZ)
     yaw=math.radians(49.5); pit=math.radians(-9.6); d=Vector((math.sin(yaw)*math.cos(pit),math.cos(yaw)*math.cos(pit),math.sin(pit))); o.rotation_euler=(d.to_track_quat('-Z','Y').to_matrix()@Matrix.Rotation(math.radians(-.7),3,'Z')).to_euler()
-    c.lens=30.5; c.dof.use_dof=True; c.dof.focus_distance=22; c.dof.aperture_fstop=6.3; c.dof.aperture_blades=7; c.clip_start=.02; c.clip_end=600; return o
+    c.lens=30.5; c.dof.use_dof=True; c.dof.focus_distance=19; c.dof.aperture_fstop=3.2; c.dof.aperture_blades=7; c.clip_start=.02; c.clip_end=600; return o
+SKY=1.2
 def world():
-    w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; b=w.node_tree.nodes['Background']; b.inputs[0].default_value=(.13,.17,.28,1); b.inputs[1].default_value=.030; w.mist_settings.start=8; w.mist_settings.depth=260; w.mist_settings.falloff='LINEAR'
+    w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; nt=w.node_tree; b=nt.nodes['Background']   # photographed overcast dusk; its bright gap in the cloud falls at the end of the street
+    c=nt.nodes.new('ShaderNodeTexCoord').outputs['Generated']; e=nt.nodes.new('ShaderNodeTexEnvironment'); e.image=bpy.data.images.load(DL+'aarfontein_dusk.hdr',check_existing=True); nt.links.new(c,e.inputs[0]); z=nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(c,z.inputs[0]); m=nt.nodes.new('ShaderNodeMapRange'); nt.links.new(z.outputs[2],m.inputs[0]); m.inputs[1].default_value=-.02; m.inputs[2].default_value=.03; m.inputs[3].default_value=.12
+    q=nt.nodes.new('ShaderNodeMix'); q.data_type='RGBA'; q.blend_type='MULTIPLY'; q.inputs[0].default_value=1; nt.links.new(e.outputs[0],q.inputs[6]); q.inputs[7].default_value=(.50,.74,1.18,1); nt.links.new(q.outputs[2],b.inputs[0]); k=nt.nodes.new('ShaderNodeMath'); k.operation='MULTIPLY'; k.name='sky'; nt.links.new(m.outputs[0],k.inputs[0]); k.inputs[1].default_value=SKY; nt.links.new(k.outputs[0],b.inputs[1]); w.cycles.sampling_method='MANUAL'; w.cycles.sample_map_resolution=512; w.mist_settings.start=8; w.mist_settings.depth=260; w.mist_settings.falloff='LINEAR'
 def settings(w,h,spp,noise=.02,b=(4,1,3,5,8)):
     r=S.render; r.engine='CYCLES'; c=S.cycles; r.resolution_x=w; r.resolution_y=h; r.resolution_percentage=100; c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=noise; c.adaptive_min_samples=min(12,spp)
     c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='ACCURATE'

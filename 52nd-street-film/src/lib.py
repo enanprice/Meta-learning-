@@ -40,7 +40,7 @@ def pbr(name,tex,tint=(1,1,1),rough=1.0,nrm=1.0,grime=.5,scale=1,wet=0,sat=1,dar
         if not c: i.image.colorspace_settings.name='Non-Color'
         n.l(mp.outputs[0],i.inputs[0]); return i.outputs[0]
     geo=n.a('ShaderNodeNewGeometry').outputs['Position']
-    c=im('d',1)
+    c=im('d',1); c=n.mul(c,im('ao',0))
     if sat!=1: h=n.a('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value=sat; n.l(c,h.inputs['Color']); c=h.outputs[0]
     if flatten: x=n.a('ShaderNodeMix',data_type='RGBA'); x.inputs[0].default_value=flatten; n.l(c,x.inputs[6]); x.inputs[7].default_value=(.42,.40,.37,1); c=x.outputs[2]  # calm a contrasty scan
     c=n.mul(c,tint)
@@ -63,12 +63,16 @@ def pbr(name,tex,tint=(1,1,1),rough=1.0,nrm=1.0,grime=.5,scale=1,wet=0,sat=1,dar
         x=n.a('ShaderNodeSeparateXYZ'); n.l(geo,x.inputs[0]); wob=n.math('MULTIPLY_ADD',n.noise(geo,.5,4),.7,x.outputs[1]); c=n.mul(c,n.ramp(n.math('PINGPONG',n.math('ADD',wob,-1.75),1.45),[(.0,.55),(.40,1.),(1.,1.1)]))
         tv=n.a('ShaderNodeTexVoronoi',distance='CHEBYCHEV'); tv.inputs['Scale'].default_value=.21; tv.inputs['Randomness'].default_value=.9; n.l(geo,tv.inputs['Vector']); ts=n.a('ShaderNodeSeparateColor'); n.l(tv.outputs['Color'],ts.inputs[0]); c=n.mul(c,n.ramp(ts.outputs[0],[(.22,.45),(.24,1.),(.78,1.),(.80,1.5)]))
     p=n.a('ShaderNodeBsdfPrincipled'); r=n.math('MULTIPLY',im('r',0),rough)
-    nm=n.a('ShaderNodeNormalMap'); nm.inputs[0].default_value=nrm; n.l(im('n',0),nm.inputs[1]); no=nm.outputs[0]
+    nm=n.a('ShaderNodeNormalMap'); nm.inputs[0].default_value=nrm; n.l(im('n',0),nm.inputs[1]); no=nm.outputs[0]; hb=n.a('ShaderNodeBump'); hb.inputs['Strength'].default_value=.7; hb.inputs['Distance'].default_value=.02; n.l(im('h',0),hb.inputs['Height']); n.l(no,hb.inputs['Normal']); no=hb.outputs[0]
     b0=n.a('ShaderNodeBump'); b0.inputs['Strength'].default_value=.5; b0.inputs['Distance'].default_value=.05; hh=n.math('MULTIPLY_ADD',n.noise(geo,3.5,8,.62),.6,n.math('MULTIPLY',n.noise(geo,.8,3),1.2)); hh=n.math('SUBTRACT',hh,n.math('MULTIPLY',crack,.4)) if crack else hh; n.l(hh,b0.inputs['Height']); n.l(no,b0.inputs['Normal']); no=b0.outputs[0]   # nothing hand-built is flat
+    if name.startswith(('stone','lime','trim','kerb','walk')):   # arrises knocked off by a century of barrels, boots and frost
+        ge=n.a('ShaderNodeNewGeometry').outputs['True Normal']; bv=n.a('ShaderNodeBevel',samples=4); bv.inputs[0].default_value=.030; d=n.a('ShaderNodeVectorMath',operation='DOT_PRODUCT'); n.l(bv.outputs[0],d.inputs[0]); n.l(ge,d.inputs[1]); ed=n.math('SUBTRACT',1.,d.outputs['Value']); chp=n.math('MULTIPLY',n.ramp(ed,[(.01,0.),(.10,1.)]),n.ramp(n.noise(geo,9,6,.75),[(.46,0.),(.53,1.)]))
+        x=n.a('ShaderNodeMix',data_type='RGBA'); n.l(n.math('MULTIPLY',chp,.75),x.inputs[0]); n.l(c,x.inputs[6]); x.inputs[7].default_value=(*[min(1,q*1.35+.015) for q in tint],1); c=x.outputs[2]; b2=n.a('ShaderNodeBump'); b2.inputs['Strength'].default_value=.9; b2.inputs['Distance'].default_value=.022; n.l(n.math('MULTIPLY',chp,n.math('MULTIPLY_ADD',n.noise(geo,30,5,.7),-.8,-.4)),b2.inputs['Height']); n.l(no,b2.inputs['Normal']); no=b2.outputs[0]
+    ed0=ed if name=='walk' else None
     if wet:   # rain water: a clear film (coat) over soaked, darkened stone; film smooths out into standing puddles
-        w=n.ramp(n.noise(geo,.30,6,.62),[(.46-.09*wet,0.),(.62,1.)]); w2=n.ramp(n.noise(geo,2.1,5,.62),[(.32,0.),(.68,1.)])
+        w=n.ramp(n.noise(geo,.30,6,.62),[(.43-.09*wet,0.),(.56,1.)]); w2=n.ramp(n.noise(geo,2.1,5,.62),[(.32,0.),(.68,1.)])
         c=n.mul(c,(dark,dark,dark*1.04)); film=n.math('MULTIPLY_ADD',w,-.10,.125); film=n.math('MAXIMUM',n.math('MULTIPLY_ADD',w2,.07,n.math('ADD',film,-.035)),.02)
-        n.l(n.math('MULTIPLY_ADD',n.math('MULTIPLY',w,.35),1.,.62*min(1,wet+.15)),p.inputs['Coat Weight']); n.l(film,p.inputs['Coat Roughness']); p.inputs['Coat IOR'].default_value=1.36
+        cw=n.math('MULTIPLY_ADD',n.math('MULTIPLY',w,.35),1.,.62*min(1,wet+.15)); dirt=n.ramp(ed0,[(.0,1.),(.03,0.)]) if ed0 else None; cw=n.math('MULTIPLY',cw,dirt) if dirt else cw; c=n.mul(c,n.ramp(dirt,[(0,.30),(1,1.)])) if dirt else c; n.l(cw,p.inputs['Coat Weight']); p.inputs['Specular IOR Level'].default_value=.5   # silt in the joints: no film of water on the arris; n.l(film,p.inputs['Coat Roughness']); p.inputs['Coat IOR'].default_value=1.36
         cn=n.a('ShaderNodeNormalMap'); n.l(im('n',0),cn.inputs[1]); n.l(n.math('MULTIPLY_ADD',w,-.30,.32),cn.inputs[0])
         bb=n.a('ShaderNodeBump'); bb.inputs['Strength'].default_value=.10; bb.inputs['Distance'].default_value=.02; n.l(n.noise(geo,1.6,3),bb.inputs['Height']); n.l(cn.outputs[0],bb.inputs['Normal']); n.l(bb.outputs[0],p.inputs['Coat Normal'])
     n.l(c,p.inputs['Base Color']); n.l(r,p.inputs['Roughness']); n.l(no,p.inputs['Normal']); n.l(p.outputs[0],n.o.inputs[0]); return n.m
@@ -79,17 +83,23 @@ def flat(name,col,rough=.5,metal=0,noise=.25,spec=.5,coat=0,bump=0):
     s=n.a('ShaderNodeMapping'); s.inputs['Scale'].default_value=(7,7,.5); n.l(geo,s.inputs[0]); st=n.noise(s.outputs[0],1.7,5,.65); c=n.mul(c,n.ramp(st,[(.34,.50),(.52,1.)])); c=n.mul(c,n.ramp(n.noise(geo,.9,4),[(.35,.70),(.6,1.05)]))
     chip=n.ramp(n.noise(geo,23,6,.75),[(.655,0.),(.672,1.)])
     if name[0]=='w' or 'enamel' in name: x=n.a('ShaderNodeMix',data_type='RGBA'); n.l(chip,x.inputs[0]); n.l(c,x.inputs[6]); x.inputs[7].default_value=(.17,.14,.11,1) if name[0]=='w' else (.10,.035,.015,1); c=x.outputs[2]
-    n.l(c,p.inputs['Base Color']); n.l(n.math('ADD',n.math('MULTIPLY_ADD',f,rough*.9,rough*.65),n.math('MULTIPLY',n.math('SUBTRACT',1.,st),.16)),p.inputs['Roughness']); p.inputs['Metallic'].default_value=metal; p.inputs['Specular IOR Level'].default_value=spec
+    n.l(c,p.inputs['Base Color']); n.l(n.math('ADD',n.math('MULTIPLY_ADD',f,rough*.9,rough*.65),n.math('MULTIPLY',n.math('SUBTRACT',1.,st),.16)),p.inputs['Roughness']); p.inputs['Metallic'].default_value=metal; p.inputs['Anisotropic'].default_value=.6 if metal==1 else 0; p.inputs['Specular IOR Level'].default_value=spec
     p.inputs['Coat Weight'].default_value=coat*.55; n.l(n.math('MULTIPLY_ADD',st,.35,.05),p.inputs['Coat Roughness'])
     b=n.a('ShaderNodeBump'); b.inputs['Strength'].default_value=max(bump,.22); b.inputs['Distance'].default_value=.008; n.l(n.math('SUBTRACT',n.math('MULTIPLY_ADD',n.noise(geo,40,4),.5,n.noise(geo,7,4)),n.math('MULTIPLY',chip,.3)),b.inputs['Height']); n.l(b.outputs[0],p.inputs['Normal'])
     n.l(p.outputs[0],n.o.inputs[0]); return n.m
+def rusty(name,paint,amt=.5):
+    """painted iron gone to rust from the joints out: scanned rust under flaking paint, dull where it has eaten through"""
+    n=N(name); geo=n.a('ShaderNodeNewGeometry').outputs['Position']; mp=n.a('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1.6,)*3; n.l(geo,mp.inputs[0]); p=n.a('ShaderNodeBsdfPrincipled')
+    def im(s,c=0): i=n.a('ShaderNodeTexImage'); i.image=bpy.data.images.load(f'{DL}tex/rusty_metal_04_{s}.jpg',check_existing=True); i.image.colorspace_settings.name='sRGB' if c else 'Non-Color'; i.projection='BOX'; i.projection_blend=.3; n.l(mp.outputs[0],i.inputs[0]); return i.outputs[0]
+    k=n.ramp(n.math('ADD',n.math('MULTIPLY',n.noise(geo,5,7,.72),.7),n.math('MULTIPLY',n.noise(geo,1.1,3),.4)),[(.62-.16*amt,0.),(.66-.16*amt,1.)]); x=n.a('ShaderNodeMix',data_type='RGBA'); n.l(k,x.inputs[0]); x.inputs[6].default_value=(*paint,1); n.l(n.mul(im('d',1),(.85,.62,.48)),x.inputs[7]); n.l(x.outputs[2],p.inputs['Base Color'])
+    n.l(n.math('MULTIPLY_ADD',k,.52,n.math('MULTIPLY_ADD',n.noise(geo,12,4),.18,.20)),p.inputs['Roughness']); b=n.a('ShaderNodeBump'); b.inputs['Strength'].default_value=.7; b.inputs['Distance'].default_value=.006; n.l(n.math('MULTIPLY',k,n.math('MULTIPLY_ADD',im('h'),1.,.3)),b.inputs['Height']); n.l(b.outputs[0],p.inputs['Normal']); n.l(p.outputs[0],n.o.inputs[0]); return n.m
 def emit(name,col,st,sample='NONE',refl=1):
     n=N(name); e=n.a('ShaderNodeEmission'); e.inputs[0].default_value=(*col,1); e.inputs[1].default_value=st
     if refl!=1: lp=n.a('ShaderNodeLightPath'); n.l(n.math('MULTIPLY',n.math('ADD',lp.outputs['Is Camera Ray'],n.math('MULTIPLY',lp.outputs['Is Glossy Ray'],refl)),st),e.inputs[1])  # true tube luminance in reflections; exposure-limited when seen directly
     n.l(e.outputs[0],n.o.inputs[0]); n.m.cycles.emission_sampling=sample; return n.m
 def pane(name='pane',tint=.84,dirt=.13):
     n=N(name); t=n.a('ShaderNodeBsdfTransparent'); t.inputs[0].default_value=(tint,tint*.99,tint*.96,1); g=n.a('ShaderNodeBsdfGlossy'); g.inputs['Roughness'].default_value=.02
-    f=n.a('ShaderNodeFresnel'); f.inputs[0].default_value=1.52; geo=n.a('ShaderNodeNewGeometry').outputs['Position']
+    f=n.a('ShaderNodeFresnel'); f.inputs[0].default_value=1.85; geo=n.a('ShaderNodeNewGeometry').outputs['Position']
     b=n.a('ShaderNodeBump'); b.inputs['Strength'].default_value=.12; b.inputs['Distance'].default_value=.02; n.l(n.noise(geo,1.4,2),b.inputs['Height']); n.l(b.outputs[0],g.inputs['Normal'])
     m=n.a('ShaderNodeMixShader'); n.l(f.outputs[0],m.inputs[0]); n.l(t.outputs[0],m.inputs[1]); n.l(g.outputs[0],m.inputs[2])
     d=n.a('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value=(.3,.27,.22,1); m2=n.a('ShaderNodeMixShader'); n.l(n.math('MULTIPLY',n.noise(geo,3,6),dirt*2),m2.inputs[0]); n.l(m.outputs[0],m2.inputs[1]); n.l(d.outputs[0],m2.inputs[2]); n.l(m2.outputs[0],n.o.inputs[0]); return n.m

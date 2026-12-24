@@ -6,19 +6,26 @@ def bloom(x,s=1.0):
     for sig,a,c in((3,.10,(1,1,1)),(11,.085,(1,.55,.34)),(42,.052,(1,.52,.32)),(150,.036,(1,.66,.46))):
         d=max(1,int(sig*k/3)); q=cv2.resize(y,(max(2,w//d),max(2,h//d)),interpolation=cv2.INTER_AREA); q=cv2.GaussianBlur(q,(0,0),sig*k/d,borderType=cv2.BORDER_REFLECT); o+=a*s*cv2.resize(q,(w,h),interpolation=cv2.INTER_LINEAR)*np.array(c,'f')
     return x*(1-.12*s)+o
-def curve(x):   # print-film style: long toe, soft shoulder
-    a,b,c,d,e=2.51,.03,2.43,.59,.14; y=x*.70; return np.clip((y*(a*y+b))/(y*(c*y+d)+e),0,1)
+AI=np.array(((.59719,.35458,.04823),(.07600,.90834,.01566),(.02840,.13383,.83777)),'f').T; AO=np.array(((1.60475,-.53108,-.07367),(-.10208,1.10813,-.00605),(-.00327,-.07276,1.07602)),'f').T
+def curve(x):   # ACES reference + output transform (Hill fit): bright colours roll off towards white instead of clipping
+    v=(x*1.05)@AI; v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.4329510)+.238081); return np.clip(v@AO,0,1)
+def srgb(y): return np.where(y<=.0031308,y*12.92,1.055*np.maximum(y,1e-6)**(1/2.4)-.055).astype('f')
+def kodachrome(y):
+    """K-II as it has aged: dense blacks, brick reds and ochres kept, greens and blues pulled towards slate, cream highlights, colour muted overall"""
+    l=(y@np.array((.3,.59,.11),'f'))[...,None]; r,g,b=y[...,0:1],y[...,1:2],y[...,2:3]; warm=np.clip((r-np.maximum(g,b))*3,0,1); cool=np.clip((np.maximum(g,b)-r)*3,0,1)
+    y=l+(y-l)*(.80+.14*warm-.16*cool); y=y*y*(3-2*y)*.30+y*.70                               # S-curve
+    y=y+np.array((.022,.008,-.022),'f')*np.clip(l*1.3,0,1)*(1-l*.4)+np.array((-.006,.002,.012),'f')*(1-l)**4; return np.clip(y*.985+.010,0,1)
 def grade(x,exposure=1.0,mist=None):
     h,w=x.shape[:2]; x=np.maximum(x,0).astype('f')
     if mist is not None:   # damp night air: loses contrast with distance and carries the local light colour
         k=w/1920; q=cv2.resize(np.minimum(x,6),(w//8,h//8),interpolation=cv2.INTER_AREA); q=cv2.GaussianBlur(q,(0,0),110*k/8); q=cv2.resize(q,(w,h)); m=np.clip(mist,0,1)[...,None]; f=1-np.exp(-(m*1.9+.045)); x=x*(1-f*.70)+(q*1.0+np.array((.0085,.0095,.0110),'f'))*f
     x=bloom(x)*exposure; x=x*np.array((1.0,1.0,1.02),'f')
     mx=x.max(2,keepdims=True); L=(x@np.array((.2126,.7152,.0722),'f'))[...,None]; over=np.clip((mx-1.6)/12,0,.7); x=x*(1-over)+(L*.45+mx*.55)*np.array((1,.82,.56),'f')*over
-    y=curve(x)**(1/2.2); l=y@np.array((.3,.59,.11),'f'); l=l[...,None]
+    y=srgb(curve(x)); l=y@np.array((.3,.59,.11),'f'); l=l[...,None]
     y=l+(y-l)*(.98-.16*(1-l)**3)                    # shadows lose saturation, as film and eyes do
-    y=y+np.array((-.004,.012,.020),'f')*(1-l)**3+np.array((.030,.012,-.030),'f')*np.clip(l-.25,0,1)*(1-l)*2+.012*(1-l)**4   # cool, slightly milky blacks against warm lights: the pushed-negative look
+    y=y+0*np.array((.030,.012,-.030),'f')*np.clip(l-.25,0,1)*(1-l)*2+.012*(1-l)**4   # cool, slightly milky blacks against warm lights: the pushed-negative look
     yy,xx=np.mgrid[0:h,0:w].astype('f'); r=((xx/w-.5)**2*1.1+(yy/h-.5)**2*.9); y=y*(1-.50*r)[...,None]
-    return np.clip(y,0,1)
+    return kodachrome(np.clip(y,0,1))
 def rd(p,want=('Combined',)):
     import OpenEXR
     out=[]

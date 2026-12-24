@@ -1,9 +1,5 @@
 from cast import *   # static street at full quality; second pass with the ONYX sign dead, for the flicker
-cast(); traffic(); camera(); world(); setframe(0)
-for p in PEOPLE:
-    for o in p['objs']: o.hide_render=True
-for c in CARS:
-    for o in [c['o']]+list(c['o'].children)+c['wh']: o.hide_render=True
+camera(); world()   # nobody and nothing that moves is ever added
 settings(1920,1080,96,.014,(6,2,4,6,8)); S.render.filepath=HERE+'/plate.exr'; bpy.ops.render.render(write_still=True)
 settings(1920,1080,48,.02,(6,2,4,6,8)); n=0
 for o in bpy.data.objects:
