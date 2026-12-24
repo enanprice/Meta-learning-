@@ -7,6 +7,7 @@ plate,mist=rd('plate.exr',('Combined','Mist')); plate,mist=up(plate,cv2.INTER_AR
 sign=np.maximum(plate-dark,0)
 calm=lambda m:cv2.medianBlur(cv2.medianBlur(m,5),5)   # depth through glass and beside blurred edges is one noisy sample
 mist=calm(mist)
+bx=np.s_[int(H*.62):int(H*.80),int(W*.35):int(W*.55)]; mist[bx]=cv2.morphologyEx(mist[bx],cv2.MORPH_CLOSE,np.ones((13,13)))   # mirror on the parked Buick pokes through the steam as a black dot
 E0=rd(D+'/empty.exr'); h0,w0=E0.shape[:2]; EXP=1.5
 def flick(t):   # tired transformer: mostly steady, two short stutters a loop
     f=0

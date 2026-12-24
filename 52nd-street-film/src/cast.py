@@ -67,7 +67,7 @@ def taxi_v(t):
     if t<7.6: u=(t-3.6)/4.0; return 5.2*(1-u*u*(3-2*u))
     if t<9.6: return 0
     u=min(1,(t-9.6)/7.5); return 11.5*(u*u*(3-2*u))
-def cad_v(t): return -(8.4-.9*math.sin(max(0,min(1,(t-9)/5))*math.pi))
+def cad_v(t): return 8.4-.9*math.sin(max(0,min(1,(t-1)/4))*math.pi)   # one-way street: it follows the taxi
 CARS=[]
 def split_wheels(o):
     me=o.data; n=len(me.vertices); co=np.empty(n*3,'f'); me.vertices.foreach_get('co',co); co=co.reshape(-1,3); low=co[co[:,2]<.05]
@@ -90,7 +90,7 @@ def split_wheels(o):
         w=bpy.data.objects.new('wheel',m2); S.collection.objects.link(w); w['c']=c; w['r']=r; parts.append(w)
     al=set(sum((p for _,_,p in W),[])); bm=bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.index in al],context='FACES'); bm.to_mesh(me); bm.free(); return parts
 def traffic():
-    for n,y,x0,v,t0 in(('taxi',9.6,-7,taxi_v,0),('cadillac',7.3,104,cad_v,6.0)):
+    for n,y,x0,v,t0 in(('taxi',9.6,-7,taxi_v,0),('cadillac',7.3,-7,cad_v,11.0)):
         o=CAR[n]; S.collection.objects.link(o); d=1 if x0<50 else -1; o.rotation_mode='XYZ'; wh=split_wheels(o)
         hd=emit('head_'+n,(1,.80,.52),120); tl=emit('tail_'+n,(1,.03,.01),10); M=Mesh('lamps_'+n); L=o.dimensions.x/2
         for s in(-1,1): M.lathe((L-.17,s*.68,.72),[(0,-.085),(.085,0),(0,.085)],hd,10); M.lathe((-L+.13,s*.72,.74),[(0,-.07),(.05,0),(0,.07)],tl,8)
