@@ -42,11 +42,13 @@ def walk(name,secs=4.0):
     k=int(fps); ys=np.convolve(y,np.ones(k)/k,'same')
     feat=np.concatenate([np.einsum('nij->nji',_R(ys,'Y'))[:, :,:]@(P[j]-P['Hips'])[:,:,None] for j in('LeftAnkle','RightAnkle','LeftWrist','RightWrist','LeftKnee','RightKnee')],1)[:,:,0]
     vel=np.gradient(feat,axis=0)*8; feat=np.hstack([feat,vel])
+    bad=np.cumsum(np.min([P[S+'Shoulder'][:,1]-P[S+'Wrist'][:,1] for S in('Left','Right')],0)<25)   # arms out: the calibration T-pose, never part of a walk
     best=(1e9,)
     for a in range(2*k,n-int(7*k),3):
         for L in range(int(secs*k*.8),int(secs*k*1.4),1):
             b=a+L
             if b>=n-k: break
+            if bad[b]>bad[a-11]: continue   # a-11: the blend borrows ten frames before a
             if np.hypot(*(P['Hips'][b]-P['Hips'][a])[[0,2]])/100/(L/fps)<.35: continue
             turn=np.ptp(ys[a:b])
             d=np.linalg.norm(feat[a]-feat[b])+60*turn
