@@ -65,17 +65,17 @@ def walk(name,secs=4.0):
     off=np.stack([h[:,0],-h[:,2],hy],1)
     gaze(res)
     _cache[name]=(res,off,dist/(N/fps),N,fps); print(name,'cost %.1f loop %.2fs speed %.2f'%(best[0],N/fps,dist/(N/fps))); return _cache[name]
+CALM=dict(HandsInPockets_ID=(6.5,29),Neutral_ID=(7.5,27),ArmsFolded_ID=(6.8,25),Elated_ID=(6,19.5))   # seconds where the actor is just standing; outside it they walk on or strike the calibration T-pose
 def idle(name,T,start=3.0):
+    """T-second standing loop: half the loop forwards through a calm stretch, half back, easing through both turns"""
     key=(name,T,start)
     if key in _cache: return _cache[key]
-    J,W,P,fps=load(name); N=int(T*fps);bl=int(1.5*fps); a=int(start*fps); a=min(a,len(P['Hips'])-N-2); a=max(a,bl)
-    N=min(N,len(P['Hips'])-a-1)
-    y=_yaw(W['Hips'])[a:a+N].mean(); H=_R(np.array([-y]),'Y')[0]
-    s=np.clip((np.arange(N)-(N-bl))/bl,0,1); s=s*s*(3-2*s); res={}
-    for j in J:
-        R=H@W[j][a:a+N]; pre=H@W[j][a-bl:a]; R[-bl:]=_ortho(R[-bl:]*(1-s[-bl:,None,None])+pre*s[-bl:,None,None]); res[j]=C@R@C.T
-    gaze(res)
-    p=P['Hips'][a-bl:a+N]/100; q=p[bl:].copy(); q[-bl:]=q[-bl:]*(1-s[-bl:,None])+p[:bl]*s[-bl:,None]; q=(H@(q-q.mean(0)).T).T
+    J,W,P,fps=load(name); N=int(T*fps); lo,hi=CALM[name]; room=hi-lo-T/2; assert room>0,(name,room)
+    v=np.clip(3.5*np.sin(2*np.pi*(np.arange(N)/N+start*.37)),-1,1); x=np.cumsum(v-v.mean())/fps; x=x-x.min()+lo+(start*.618%1)*room; x*=fps; i=x.astype(int); u=(x-i)[:,None]
+    G=lambda A:A[i]*(1-u)+A[i+1]*u; y=_yaw(W['Hips'])[i].mean(); H=_R(np.array([-y]),'Y')[0]
+    res={j:C@_ortho(H@(W[j][i]*(1-u[...,None])+W[j][i+1]*u[...,None]))@C.T for j in J}
+    for S in('Left','Right'): d=(G(P[S+'Shoulder'])-G(P[S+'Wrist']))[:,1]; assert d.min()>12,(name,start,S,d.min())
+    gaze(res); q=G(P['Hips'])/100; q=(H@(q-q.mean(0)).T).T; assert np.abs(q).max()<.2,(name,np.abs(q).max())
     _cache[key]=(res,np.stack([q[:,0],-q[:,2],q[:,1]],1),0,N,fps); return _cache[key]
 MAP=dict(pelvis='Hips',spine_01='Chest',spine_02='Chest2',spine_03='Chest4',neck_01='Neck',head='Head')
 for s,S in(('l','Left'),('r','Right')):

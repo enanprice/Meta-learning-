@@ -432,12 +432,13 @@ def topcoat(c,col,dress=False):
     bm.normal_update(); W=[v.co+v.normal*(.030+(.022*max(0,min(1,(v.co.z-top+.03)/.05)) if abs(v.co.x)<.12 else 0) if dress else .024) for v in bm.verts]   # the last term rolls the collar
     for v,p in zip(bm.verts,W): v.co=p
     bmesh.ops.delete(bm,geom=[f for f in bm.faces if any(v.co.z<zc or (not dress and v.co.z>top and abs(v.co.x)<.075 and v.co.y<-.02) for v in f.verts) and abs(f.calc_center_median().x)<.30],context='FACES'); bm.to_mesh(o.data); bm.free()
-    P=[v.co for v in(o if dress else suit).data.vertices if abs(v.co.z-(zc+.05))<.05 and abs(v.co.x)<.26]; cx=0; y0,y1=min(p.y for p in P),max(p.y for p in P); cy=(y0+y1)/2; ez=.003 if dress else .022; rx=max(abs(p.x) for p in P)+ez; ry=(y1-y0)/2+ez
-    n,m=56,16; z0=zc+(.05 if dress else .10); z1=knee.z-(.13 if dress else .05); V=[]; Fc=[]
+    P=[v.co for v in o.data.vertices if abs(v.co.z-(zc+.05))<.05 and abs(v.co.x)<.26]; cx=0; y0,y1=min(p.y for p in P),max(p.y for p in P); cy=(y0+y1)/2; ez=.004; rx=max(abs(p.x) for p in P)+ez; ry=(y1-y0)/2+ez
+    A=[(math.atan2((p.y-cy)/ry,(p.x-cx)/rx),math.hypot((p.y-cy)/ry,(p.x-cx)/rx)) for p in P]; rho=lambda a:max([q for b,q in A if abs((b-a+math.pi)%(2*math.pi)-math.pi)<.22] or [1])   # skirt starts on the coat's own outline: no ledge at the hip
+    n,m=56,16; z0=zc+.05; z1=knee.z-(.13 if dress else .05); V=[]; Fc=[]
     for j in range(m+1):
         u=j/m
         for i in range(n+1):
-            a=math.pi*(-.5)+2*math.pi*i/n+(.05 if i==n else 0); fl=1+(.62*u**1.25 if dress else .20*u); fold=1+.035*u*math.sin(a*7+1.3)+.02*u*math.sin(a*11); V.append((cx+rx*fl*fold*math.cos(a),cy+ry*fl*fold*math.sin(a)-(.012 if i>n-3 else 0),z0+(z1-z0)*u))
+            a=math.pi*(-.5)+2*math.pi*i/n+(.05 if i==n else 0); fl=(1+(.62*u**1.25 if dress else .20*u))*(rho(a)*(1-min(1,u*2))+min(1,u*2)); fold=1+.035*u*math.sin(a*7+1.3)+.02*u*math.sin(a*11); V.append((cx+rx*fl*fold*math.cos(a),cy+ry*fl*fold*math.sin(a)-(.012 if i>n-3 else 0),z0+(z1-z0)*u))
     for j in range(m):
         for i in range(n): k=j*(n+1)+i; Fc.append((k,k+1,k+n+2,k+n+1))
     me=bpy.data.meshes.new('coatskirt'); me.from_pydata(V,[],Fc); [setattr(p,'use_smooth',True) for p in me.polygons]; uvl=me.uv_layers.new()

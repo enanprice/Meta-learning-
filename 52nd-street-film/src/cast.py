@@ -31,14 +31,14 @@ def cast():
     walker('f1','Proud_FW',inside('deuces',-1)+[(D['deuces']-1.2,B),(D['ryan']+1.4,B)]+IN('ryan',1)[:-1],.6,1.02,None,1)
     walker('m3','Proud_FW',inside('onyx',-1)+[(D['onyx']-1.2,A),(D['deuces']+1.4,A)]+IN('deuces',1),13.0,1.12,None,3)
     walker('f4','Proud_FW',inside('deuces',-1)+[(D['deuces']+1.1,B),(D['suey']-1,B)]+IN('suey'),5.0,1.0,None,3)
-    walker('m5','Strutting_FW',inside('suey')+[(D['suey']+1.0,A),(D['onyx']-.8,A)]+IN('onyx'),1.0,.80,None,2)
+    walker('m5','Proud_FW',inside('suey')+[(D['suey']+1.0,A),(D['onyx']-.8,A)]+IN('onyx'),1.0,1.0,None,2)
     walker('m7','Neutral_FW',[(1.0,B),(D['ryan']-.7,B)]+IN('ryan'),7.0,.68,None,0)
     walker('m2','LeanBack_FW',inside('ryan',-1)+[(D['ryan']-.8,A),(1.0,A)],16.5,.66,None,0)
     walker('m8','Proud_FW',inside('famous',-1)+[(D['famous']-1,A),(D['onyx']+1,A)]+IN('onyx',-1),4.0,1.16,(.16,.15,.14),1)
     walker('f5','Proud_FW',inside('famous',-1)[1:]+[(D['famous']-1.3,B),(D['onyx']+1.4,B)]+IN('onyx',-1)[:-1],5.2,1.24,(.30,.07,.08),1)
     walker('m2','Proud_FW',[(1.0,A),(D['deuces']-1.6,A)]+IN('deuces',-1),10.5,1.12,(.42,.35,.28),2)
     walker('f2','Proud_FW',inside('ryan',1)+[(D['ryan']+1.4,A),(D['deuces']-1.4,A)]+IN('deuces',-1),10.0,1.05,(.12,.30,.26),0)
-    walker('m4','Strutting_FW',inside('ryan',-1)+[(D['ryan']-.8,B),(1.0,B)],1.0,.9,(.14,.13,.12),1)
+    walker('m4','Proud_FW',inside('ryan',-1)+[(D['ryan']-.8,B),(1.0,B)],1.0,.9,(.14,.13,.12),1)
     for j in range(3): walker('m6','Neutral_FW',[(48,A),(200,A)],0,.66,None,1,True)['j']=j
     for j in range(3): walker('f3','Proud_FW',[(98,B),(47.5,B),(47.4,YF+2)],0,1.1,None,0,True)['j']=j
     H,NE,AF,EL='HandsInPockets_ID','Neutral_ID','ArmsFolded_ID','Elated_ID'
