@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The agent office</title>
+<meta name="claude:search" content="A cartoon office with eight AI agents at their desks. Click a desk to name the agent, read its speciality and past jobs, and put it on a job, then copy the order to paste into Claude. A playful team roster and agent picker in yellow, blue and pink.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--wall:light-dark(#ffc93c,#2a2550);--floor:light-dark(#2f54d6,#18163a);--ink:light-dark(#1c1a3a,#fff4dc);--card:light-dark(#fffaf0,#37316a);--on:light-dark(#fff,#fff4dc);--hot:#ff5c7a;--sky:light-dark(#8fdcff,#0f1238);--wood:light-dark(#c9743b,#7d4a35);--wood2:light-dark(#a85a2a,#5f3628);--line:light-dark(#1c1a3a30,#fff4dc40)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--floor);color:var(--ink);font:400 17px/1.5 Fredoka,"Trebuchet MS",sans-serif;overflow-x:clip}
+.wall{background:var(--wall);padding:24px max(4vw,16px) 0}
+.in{max-width:1180px;margin:auto}
+header{display:flex;gap:24px;align-items:flex-start;justify-content:space-between}
+h1{font-weight:600;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 6px}
+p{margin:0}header p{max-width:34em}
+.win{flex:none;width:clamp(90px,20vw,210px)}
+.desks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 14px;padding:14px 0 34px}
+.desk{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:center;border-radius:18px;position:relative}
+.desk svg{display:block;width:100%;height:auto;overflow:visible}
+.plate{display:inline-block;max-width:100%;background:var(--card);border-radius:10px;padding:4px 12px;font-weight:600;font-size:18px;overflow-wrap:anywhere;margin-top:4px}
+.desk small{display:block;font-size:14px}
+.desk[aria-pressed=true] .plate{background:var(--hot);color:#1c1a3a}
+.desk .tick{position:absolute;top:2px;right:6px;background:#fff;color:#1c1a3a;font-size:13px;font-weight:600;border-radius:9px;padding:1px 9px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+.floor{color:var(--on);padding:28px max(4vw,16px) 48px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+h2{scroll-margin-top:20px;font-weight:600;font-size:28px;line-height:1.1;margin:0 0 12px}
+label{display:block;font-weight:500;margin:0 0 4px}
+input,textarea{width:100%;font:inherit;font-size:18px;color:#1c1a3a;background:#fff;border:0;border-radius:12px;padding:11px 14px;min-height:46px}
+textarea{resize:vertical;min-height:104px}
+ul{margin:4px 0 0;padding-left:20px}.floor p+label,.floor p+p,.gap{margin-top:14px}
+.btn{font:inherit;font-weight:600;min-height:46px;padding:8px 20px;border:0;border-radius:23px;background:var(--hot);color:#1c1a3a;cursor:pointer}
+.btn.alt{background:#fff}.btn:disabled{opacity:.55;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+#order{white-space:pre-wrap;overflow-wrap:anywhere;background:#0003;border-radius:12px;padding:12px 14px;margin-top:14px}
+.note{font-size:15px}
+@media(max-width:760px){.desks{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.bob{animation:b 3s ease-in-out infinite;animation-delay:var(--d)}@keyframes b{50%{transform:translateY(3px)}}.desk:hover .bob{animation-duration:.6s}}
+</style></head><body>
+<div class="wall"><div class="in">
+<header><div><h1>The agent office</h1><p>Tap a desk to name someone and give them a job.</p></div>
+<svg class="win" viewBox="0 0 210 110" aria-hidden="true"><rect width="210" height="110" rx="10" fill="#fff"/><rect x="8" y="8" width="93" height="94" fill="var(--sky)"/><rect x="109" y="8" width="93" height="94" fill="var(--sky)"/><circle cx="165" cy="36" r="14" fill="#fff3b0"/><path d="M8 102V70h18V52h22v26h16V60h20v42zM109 102V78h20V62h24v22h22V66h27v36z" fill="var(--floor)"/></svg></header>
+<div class="desks" id="desks"></div>
+</div></div>
+<div class="floor"><div class="in two">
+<section aria-live="polite"><h2 id="who"></h2>
+<label for="nm">Name</label><input id="nm" maxlength="24" autocomplete="off" placeholder="Give them a name">
+<p class="note gap" id="saved"></p>
+<p id="does"></p><p class="gap"><b>Jobs they've done for you</b></p><ul id="done"></ul></section>
+<section><h2>Give them a job</h2><p id="team"></p>
+<div class="row"><button class="btn alt" id="tog"></button></div>
+<label class="gap" for="job">What do you need?</label><textarea id="job" placeholder="e.g. Tell me if the texting video is actually funny"></textarea>
+<p id="order"></p>
+<div class="row"><button class="btn" id="copy">Copy the order</button><span id="copied" role="status"></span></div>
+<p class="note gap">Paste it into Claude. This page can't start work by itself. Each agent uses up your plan, so start with one or two.</p></section>
+</div></div>
+<script>{
+const T=[
+["audience-scout","Audience scout","Knows what people relate to, share and laugh at. Ask when you're wondering “would anyone care about this?”",["Relatable content ideas","Audience psychology","Hooks, length, tone and sound","Formats beyond comedy"],"#f2b48c","#5b2b1f","#ff5c7a",0,'<circle cx="150" cy="104" r="11" fill="#bfefff" stroke="#1c1a3a" stroke-width="4"/><path d="M158 112l10 11" stroke="#1c1a3a" stroke-width="5" stroke-linecap="round"/>'],
+["rival-watcher","Rival watcher","Digs up what competitors and other startups did, flops included. Ask “what has actually worked?”",["Competitor research","Startup case studies","Views versus real users","Faceless launches"],"#8a5a3c","#17131f","#2fb5a5",1,'<path d="M140 108h11v16h-13zM155 108h11l2 16h-13z" fill="#1c1a3a"/><path d="M149 112h8" stroke="#1c1a3a" stroke-width="5"/>'],
+["launch-planner","Launch planner","Plans where, when and how things go out: platforms, account names, testers and posting.",["How the platforms work","Pre-launch plan","Account name","Getting testers"],"#ffd3b0","#d9822b","#7a5cff",2,'<path d="M153 88c10 9 10 24 4 34h-8c-6-10-6-25 4-34z" fill="#fff"/><circle cx="153" cy="104" r="4" fill="#ff5c7a"/><path d="M149 122l4 9 4-9z" fill="#ff9a3c"/>'],
+["video-director","Video director","Turns an idea into shots, sound and one full prompt you can paste.",["Visual styles that perform","AI video tools and prompting"],"#c98a62","#2b1a4a","#ff9a3c",3,'<path d="M136 106h34v19h-34z" fill="#1c1a3a"/><path d="M136 104l33-9 2 7-33 9z" fill="#fff"/><path d="M144 102l5 6M156 98l5 6" stroke="#1c1a3a" stroke-width="4"/>'],
+["report-writer","Report writer","Turns messy research into one clear answer. Bring them in last, once the others have finished.",["First marketing report","Views and users report","Faceless marketing report"],"#f6c6a0","#e8e2d5","#3a9bdc",4,'<path d="M138 122l28 3M137 117l28 2M139 111l27 1M138 106l27 0" stroke="#fff" stroke-width="5"/>'],
+["looks-critic","Looks critic","Judges graphics, realism, fonts and whether text is easy to read. Use before you show anyone.",["Graphics and realism","Readability","Second look at both"],"#6f4630","#c2314f","#ffe066",5,'<ellipse cx="153" cy="114" rx="17" ry="11" fill="#fff"/><circle cx="146" cy="112" r="3.500" fill="#ff5c7a"/><circle cx="154" cy="109" r="3.500" fill="#2f54d6"/><circle cx="161" cy="114" r="3.500" fill="#2fb5a5"/>'],
+["first-timer","First-timer","Uses the app like a total stranger and tells you where it's confusing, slow or fiddly.",["Smoothness and speed","Usability and dropdowns","Second look at usability and safety"],"#ffd9bd","#8b4a2f","#58c26a",6,'<rect x="143" y="90" width="21" height="35" rx="4" fill="#1c1a3a"/><rect x="146" y="94" width="15" height="25" fill="#8fdcff"/>'],
+["safety-inspector","Safety inspector","Tries to break the app and lose your ideas, so real people don't. Use after big changes.",["Robustness and data safety"],"#a86f4a","#1f3350","#ff7f50",7,'<path d="M153 90l15 5c0 15-5 25-15 31-10-6-15-16-15-31z" fill="#fff"/><path d="M146 107l5 6 10-11" fill="none" stroke="#2f54d6" stroke-width="4"/>']];
+const HAIR=["M72 58c-6-36 58-38 56 0-10-12-22-16-30-16s-18 6-26 16z","M70 60c-4-42 64-42 60 0l-6-16H78z","M68 78c-10-56 74-56 64 0-2-22-14-32-32-32S70 56 68 78z","M74 52c2-30 50-32 54-2l8-10c-4 14-10 14-16 12-14-8-32-6-46 0z","M71 62c-6-12 0-20 4-20-2 8 0 14-4 20zM129 62c6-12 0-20-4-20 2 8 0 14 4 20z","M70 56c-10-14 6-34 30-32s40 16 30 32c-8-10-18-14-30-14s-22 6-30 14z","M72 54c4-26 50-28 56 0-18-14-38-14-56 0zM118 30c8-14 22-6 14 8z","M66 50c4-32 64-32 68 0z"];
+const $=i=>document.getElementById(i),names={},read=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}},keep=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+let cur=T[0][0],crew=new Set(),store=null;
+try{Object.assign(names,JSON.parse(read("office-names","{}")))}catch{}
+const of=id=>T.find(t=>t[0]===id),called=id=>names[id]||of(id)[1];
+const person=(t,i)=>`<svg viewBox="0 0 200 170" aria-hidden="true"><rect x="68" y="66" width="64" height="80" rx="16" fill="#1c1a3a"/><g class="bob" style="--d:-${i*.7}s"><path d="M58 134c0-34 18-44 42-44s42 10 42 44z" fill="${t[6]}"/><rect x="91" y="76" width="18" height="20" rx="8" fill="${t[4]}"/><circle cx="100" cy="58" r="28" fill="${t[4]}"/><path d="${HAIR[t[7]]}" fill="${t[5]}"/><circle cx="90" cy="60" r="3.500" fill="#1c1a3a"/><circle cx="110" cy="60" r="3.500" fill="#1c1a3a"/><path d="M92 71q8 7 16 0" fill="none" stroke="#1c1a3a" stroke-width="3" stroke-linecap="round"/>${i%3==1?'<g fill="none" stroke="#1c1a3a" stroke-width="2.500"><circle cx="90" cy="60" r="8"/><circle cx="110" cy="60" r="8"/><path d="M98 60h4"/></g>':''}</g><path d="M34 98h52l6 30H40z" fill="#e9ecf5"/><circle cx="63" cy="113" r="4" fill="#1c1a3a"/>${t[8]}<rect x="14" y="126" width="172" height="13" rx="4" fill="var(--wood)"/><path d="M22 139h156v28H22z" fill="var(--wood2)"/><path d="M128 139h40v28h-40z" fill="var(--wood)"/><rect x="142" y="149" width="12" height="4" rx="2" fill="#1c1a3a"/></svg>`;
+$("desks").innerHTML=T.map((t,i)=>`<button class="desk" id="d-${t[0]}">${person(t,i)}<span class="plate"></span><small>${t[1]}</small></button>`).join("");
+const order=()=>`Use ${[...crew].map(id=>names[id]?`${names[id]} (the ${id} agent)`:`the ${id} agent`).join(" and ")} for this: ${$("job").value.trim()}`;
+function draw(){
+  for(const t of T){const b=$("d-"+t[0]);b.setAttribute("aria-pressed",t[0]===cur);b.querySelector(".plate").textContent=names[t[0]]||"Name me";b.querySelector(".tick")?.remove();if(crew.has(t[0])){const s=document.createElement("span");s.className="tick";s.textContent="On the job";b.append(s)}}
+  const t=of(cur);$("who").textContent=names[cur]?`${names[cur]}, ${t[1].toLowerCase()}`:t[1];$("does").textContent=t[2];$("done").innerHTML=t[3].map(x=>`<li>${x}</li>`).join("");
+  $("tog").textContent=crew.has(cur)?`Take ${called(cur)} off`:`Put ${called(cur)} on this job`;
+  $("team").textContent=crew.size?"On this job: "+[...crew].map(called).join(", "):"Nobody's on this job yet.";
+  const ready=crew.size&&$("job").value.trim();$("order").hidden=!ready;$("order").textContent=ready?order():"";$("copy").disabled=!ready;
+}
+const pick=id=>{cur=id;$("nm").value=names[id]||"";$("saved").textContent="";draw()};
+for(const t of T)$("d-"+t[0]).onclick=()=>{pick(t[0]);if(innerWidth<=760)$("who").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})};
+$("nm").oninput=()=>{names[cur]=$("nm").value.trim();keep("office-names",JSON.stringify(names));draw()};
+$("nm").onkeydown=e=>{if(e.key==="Enter")e.target.blur()};
+$("nm").onchange=async()=>{const id=cur,n=names[id]||"";keep("office-names",JSON.stringify(names));
+  if(!store){$("saved").textContent="Kept in this browser only.";return}
+  try{await store.doc("names/"+id).set({name:n});$("saved").textContent="Saved."}catch{$("saved").textContent="Couldn't save that. Try again."}};
+$("tog").onclick=()=>{crew.has(cur)?crew.delete(cur):crew.add(cur);keep("office-crew",[...crew].join());draw()};
+$("job").oninput=()=>{keep("office-job",$("job").value);$("copied").textContent="";draw()};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(order());$("copied").textContent="Copied. Paste it into Claude."}catch{const r=document.createRange();r.selectNodeContents($("order"));getSelection().removeAllRanges();getSelection().addRange(r);$("copied").textContent="Select the text above and copy it."}};
+$("job").value=read("office-job","");read("office-crew","").split(",").filter(of).forEach(x=>crew.add(x));pick(cur);
+(async()=>{const db=await window.claude?.use?.("db");if(!db)return;store=db;
+  db.collection("names").onSnapshot(s=>{for(const d of s.docs)if(of(d.id))names[d.id]=String(d.data().name||"").slice(0,24);if(document.activeElement!==$("nm"))$("nm").value=names[cur]||"";draw()},()=>{})})();
+}</script></body></html>
