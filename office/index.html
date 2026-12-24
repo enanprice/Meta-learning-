@@ -92,7 +92,8 @@ function list() {
   if (cur < 0) return; const all = of(cur), box = $("jobs"), was = box.querySelector("details")?.open; box.replaceChildren(...all.slice(0, 1).map(jobCard));
   if (all.length > 1) { const d = el("details"); d.open = !!was; d.append(el("summary", "", `Earlier jobs (${all.length - 1})`), ...all.slice(1).map(jobCard)); box.append(d); }
 }
-const save = async j => { if (!store) return; const { view, ...d } = j; try { await store.doc("jobs/" + j.id).set(d); } catch { $("note").textContent = "I couldn't save that job. Copy the answer before you close the page."; } };
+const unsaved = new Set(); // jobs given before storage connected
+const save = async j => { if (!store) { unsaved.add(j); return; } const { view, ...d } = j; try { await store.doc("jobs/" + j.id).set(d); } catch { $("note").textContent = "I couldn't save that job. Copy the answer before you close the page."; } };
 const seen = () => { const j = cur >= 0 && of(cur)[0]; if (j && !j.seen && !running.has(j.id)) { j.seen = true; save(j); } };
 function pick(i, still) {
   if (i === cur) { if (!still) scene?.visit(i); return; }
@@ -123,7 +124,7 @@ $("send").onclick = async () => {
 const snap = () => window.claude?.hot?.snapshot?.(() => ({ cur, open })), boot = d => { if (Array.isArray(d?.open)) d.open.forEach((x, i) => { if (i in open && !open[i]) open[i] = String(x || ""); }); if (d?.cur >= 0 && cur < 0) pick(d.cur, true); };
 let ready = false; draw(); window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 (async () => { sample = await window.claude?.use?.("sample") || null; ready = true; if (sample) { try { can = await sample.limits() || {}; } catch {} } else $("note").textContent = NOPE; $("pics").hidden = !can.images; draw(); })();
-(async () => { store = await window.claude?.use?.("db") || null; if (!store) return; store.collection("jobs").onSnapshot(s => {
+(async () => { store = await window.claude?.use?.("db") || null; if (!store) { if (window.claude) $("note").textContent = "This view can't keep answers. Copy anything you want before you close it."; return; } for (const j of unsaved) save(j); store.collection("jobs").onSnapshot(s => {
   const ids = new Set(); for (const d of s.docs) { ids.add(d.id); if (running.has(d.id)) continue; const j = { ...d.data(), id: d.id }; if (!TEAM.some(t => t.id === j.agent)) continue; if (j.state === "working") { if (Date.now() - j.at < 6e5 && looked) continue; j.state = "failed"; j.error = "The page closed before they finished. Try again."; } const old = jobs.get(d.id); if (old && old.state === j.state && old.seen === j.seen) continue; jobs.set(d.id, j); }
   if (!s.metadata?.fromCache) for (const id of jobs.keys()) if (!ids.has(id) && !running.has(id) && looked && jobs.get(id).kept) jobs.delete(id); for (const id of ids) if (jobs.has(id)) jobs.get(id).kept = true;
   looked = true; list(); draw(); }, () => { $("note").textContent = "Past jobs couldn't load. Reload the page to try again."; }); })();

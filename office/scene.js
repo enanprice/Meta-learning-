@@ -278,8 +278,8 @@ export function start({ canvas, holder, team, state, onPick, tag, calm }) {
   /* picture pipeline: scene, then occlusion and fog at half size, combine, bloom, tone map */
   const RT = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, ...o }), raw = RT({ samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), half = RT(), joined = RT();
   const quad = new FullScreenQuad(), vs = "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}", depthFn = `uniform sampler2D tD;uniform vec2 uNF;float vz(vec2 u){float d=texture2D(tD,u).x;return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}`, NF = { value: new THREE.Vector2(cam.near, cam.far) }, tD = { value: raw.depthTexture };
-  const airM = new THREE.ShaderMaterial({ vertexShader: vs, depthTest: false, depthWrite: false, uniforms: { tD, uNF: NF, uT: time, uK: { value: new THREE.Vector2() }, uW: { value: new THREE.Matrix4() }, uL: { value: MOON }, uLamp: { value: crew.map(c => c.lamp) }, uPx: { value: new THREE.Vector2() } }, fragmentShader: GLSL + depthFn + `
-    varying vec2 vUv;uniform float uT;uniform vec2 uK,uPx;uniform mat4 uW;uniform vec3 uL,uLamp[8];
+  const airM = new THREE.ShaderMaterial({ vertexShader: vs, depthTest: false, depthWrite: false, uniforms: { tD, uNF: NF, uT: time, uK: { value: new THREE.Vector2() }, uW: { value: new THREE.Matrix4() }, uL: { value: MOON }, uLamp: { value: crew.map(c => c.lamp) }, uPx: { value: new THREE.Vector2() }, uS: { value: 18 } }, fragmentShader: GLSL + depthFn + `
+    varying vec2 vUv;uniform float uT;uniform int uS;uniform vec2 uK,uPx;uniform mat4 uW;uniform vec3 uL,uLamp[8];
     vec3 at(vec2 u){float z=vz(u);return vec3((u*2.-1.)*uK*z,-z);}
     float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
     float shaft(vec3 p){float a=(-${ROOM.z}-p.z)/uL.z,b=(${ROOM.x}.-p.x)/uL.x,t=min(a,b);vec3 h=p+uL*t;float m=a<b?abs(fract((h.x+11.)/2.75)-.5)*2.75:abs(fract((h.z+${ROOM.z})/2.88)-.5)*2.88;return step(h.y,4.05)*smoothstep(1.36,1.22,m);}
@@ -287,7 +287,7 @@ export function start({ canvas, holder, team, state, onPick, tag, calm }) {
      if(z<30.){vec3 a=at(vUv+vec2(uPx.x,0.))-P,b=P-at(vUv-vec2(uPx.x,0.)),c=at(vUv+vec2(0.,uPx.y))-P,d=P-at(vUv-vec2(0.,uPx.y));vec3 N=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
       float s=0.;for(int i=0;i<12;i++){float k=(float(i)+n0)/12.,an=float(i)*2.4+n0*6.283;vec2 u=vUv+vec2(cos(an),sin(an))*k*min(.42/z,.2)/uK*.5;vec3 v=at(u)-P;float q=dot(v,v);s+=max(0.,dot(v,N)-.012-z*.0015)/(q+.02)*step(q,.36)*.42;}ao=clamp(1.-s/12.*2.6,.12,1.);}
      vec3 o=uW[3].xyz,w=(uW*vec4(P,1.)).xyz-o;float L=length(w);w/=L;vec3 lim=(sign(w)*vec3(${ROOM.x}.,${ROOM.h / 2},${ROOM.z})-(o-vec3(0.,${ROOM.h / 2},0.)))/w;L=min(L,max(0.,min(lim.x,min(lim.y,lim.z))));
-     vec3 fog=vec3(0.);const int S=${phone ? 10 : 18};float dt=L/float(S);for(int i=0;i<S;i++){vec3 p=o+w*(float(i)+n0)*dt;float den=.55+.9*fb(p.xz*.55+vec2(uT*.05,p.y*.8-uT*.03));den*=1.+.8*exp(-p.y*1.6);
+     vec3 fog=vec3(0.);float dt=L/float(uS);for(int i=0;i<uS;i++){vec3 p=o+w*(float(i)+n0)*dt;float den=.55+.9*fb(p.xz*.55+vec2(uT*.05,p.y*.8-uT*.03));den*=1.+.8*exp(-p.y*1.6);
       vec3 li=vec3(.1,.115,.2)*.3+vec3(.42,.55,1.)*shaft(p)*(.5+1.2*pow(max(dot(w,uL),0.),4.))*.62;
       for(int j=0;j<8;j++){vec3 q=p-uLamp[j];float r=length(q);li+=vec3(1.,.66,.36)*(smoothstep(.62,.95,-q.y/r)*1.1/(.35+r*r)+.012/(.02+r*r));}
       fog+=li*den*dt*.017;}
@@ -295,17 +295,19 @@ export function start({ canvas, holder, team, state, onPick, tag, calm }) {
   const joinM = new THREE.ShaderMaterial({ vertexShader: vs, depthTest: false, depthWrite: false, uniforms: { tC: { value: raw.texture }, tH: { value: half.texture }, tD, uNF: NF, uPx: airM.uniforms.uPx }, fragmentShader: depthFn + `varying vec2 vUv;uniform sampler2D tC,tH;uniform vec2 uPx;
     void main(){vec3 c=min(texture2D(tC,vUv).rgb,vec3(30.));float z=vz(vUv),k=0.;vec4 s=vec4(0.);for(int x=-2;x<=2;x++)for(int y=-2;y<=2;y++){vec2 u=vUv+vec2(x,y)*uPx;float w=1./(.02+abs(vz(u)-z)/z);s+=texture2D(tH,u)*w;k+=w;}s/=k;
      float l=dot(c,vec3(.3,.6,.1));gl_FragColor=vec4(c*mix(s.a,1.,smoothstep(.7,1.6,l))+s.rgb,1.);}` });
-  const outM = new THREE.ShaderMaterial({ vertexShader: vs, depthTest: false, depthWrite: false, uniforms: { tC: { value: joined.texture }, uT: time }, fragmentShader: GLSL + `varying vec2 vUv;uniform sampler2D tC;uniform float uT;void main(){vec3 c=texture2D(tC,vUv).rgb;vec2 q=vUv-.5;c*=1.-dot(q,q)*.75;gl_FragColor=vec4(c,1.);
+  const outM = new THREE.ShaderMaterial({ vertexShader: vs, depthTest: false, depthWrite: false, uniforms: { tC: { value: joined.texture }, uT: time }, fragmentShader: GLSL + `varying vec2 vUv;uniform sampler2D tC;uniform float uT;void main(){vec3 c=texture2D(tC,vUv).rgb;vec2 e=1./vec2(textureSize(tC,0)); // light sharpening
+    vec3 n=(texture2D(tC,vUv+vec2(e.x,0.)).rgb+texture2D(tC,vUv-vec2(e.x,0.)).rgb+texture2D(tC,vUv+vec2(0.,e.y)).rgb+texture2D(tC,vUv-vec2(0.,e.y)).rgb)*.25;c=max(c+clamp((c-n)*.45,-.12,.12),0.);vec2 q=vUv-.5;c*=1.-dot(q,q)*.75;gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     gl_FragColor.rgb+=(h21(gl_FragCoord.xy+fract(uT)*7.)-.5)*.014;}` });
   const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .42, .65, 1), pass = (m, t) => { R.setRenderTarget(t); quad.material = m; quad.render(R); };
 
   /* size and quality */
-  const steps = [phone ? 1.5 : 2, 1.25, 1, .75, .55]; let q = 0, W = 1, H = 1;
+  // When it's slow, hidden work goes first (fog steps, reflection size, how often shadows redraw). Sharpness never drops below 1.5 on a high-density screen, or native on a normal one.
+  const steps = [[2, 2, 18, 2, 1], [1.75, 2, 12, 3, 2], [1.5, 3, 8, 6, 2], [1.5, 4, 5, 12, 3]]; let q = phone ? 1 : 0, W = 1, H = 1;
   function size() {
-    W = Math.max(1, holder.clientWidth); H = Math.max(1, holder.clientHeight); R.setPixelRatio(Math.min(devicePixelRatio, steps[q])); R.setSize(W, H, false);
-    const v = R.getDrawingBufferSize(new THREE.Vector2()), w = v.x, h = v.y, a = w >> 1 || 1, b = h >> 1 || 1; raw.setSize(w, h); half.setSize(a, b); joined.setSize(w, h); bloom.setSize(w, h); rt.setSize(a, b);
+    W = Math.max(1, holder.clientWidth); H = Math.max(1, holder.clientHeight); R.setPixelRatio(Math.min(devicePixelRatio, steps[q][0])); R.setSize(W, H, false);
+    const v = R.getDrawingBufferSize(new THREE.Vector2()), w = v.x, h = v.y, n = steps[q][1], a = Math.ceil(w / n), b = Math.ceil(h / n); airM.uniforms.uS.value = steps[q][2]; raw.setSize(w, h); half.setSize(a, b); joined.setSize(w, h); bloom.setSize(w >> (q > 1 ? 1 : 0), h >> (q > 1 ? 1 : 0)); rt.setSize(a, b);
     airM.uniforms.uPx.value.set(1 / a, 1 / b); cam.aspect = W / H; cam.fov = W < H ? 74 : 58; cam.updateProjectionMatrix(); const f = Math.tan(cam.fov * Math.PI / 360); airM.uniforms.uK.value.set(f * cam.aspect, f); bulbs.material.uniforms.uP.value = R.getPixelRatio();
   }
   new ResizeObserver(size).observe(holder); size();
@@ -352,15 +354,15 @@ export function start({ canvas, holder, team, state, onPick, tag, calm }) {
   function frame(now) {
     requestAnimationFrame(frame); if (!on || document.hidden) { last = now; return; }
     const real = Math.min(.1, Math.max(0, now - last) / 1000); last = now; clock += real; if (!calm) time.value += real;
-    if (!navigator.webdriver && ++seenFrames > 30) { slow = slow * .95 + real * .05; if (slow > .03 && q < steps.length - 1) { q++; slow = 0; seenFrames = 0; size(); } }
+    if (!navigator.webdriver && ++seenFrames > 120) { if (real > .04) slow++; if (seenFrames >= 240) { if (slow > 70 && q < steps.length - 1) { q++; size(); } slow = 0; seenFrames = 60; } } // mostly under 25 frames a second, loading aside
     let x = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + stick.x, z = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + stick.y, turn = (keys.ArrowLeft || keys.KeyQ ? 1 : 0) - (keys.ArrowRight || keys.KeyE ? 1 : 0);
     if (x || z || turn) { fly = null; me.yaw += turn * real * 1.6; step(x * real * 2.7, z * real * 2.7); me.p.y += (1.65 - me.p.y) * Math.min(1, real * 3); }
     if (fly) { fly.t = Math.min(1, fly.t + real / 1.15); const e = fly.t * fly.t * (3 - 2 * fly.t); me.p.lerpVectors(fly.a.p, fly.b.p, e); me.yaw = fly.a.yaw + (fly.b.yaw - fly.a.yaw) * e; me.pitch = fly.a.pitch + (fly.b.pitch - fly.a.pitch) * e; if (fly.t === 1) fly = null; }
     cam.position.copy(me.p); cam.rotation.set(me.pitch, me.yaw, 0); cam.updateMatrixWorld(); people(calm ? 0 : clock, real); if (calm) crew.forEach((c, i) => { const s = state(i), key = s.mode + s.label + s.text; if (c.seen !== key) { c.seen = key; screen(c, s); } });
-    mirrored = false; R.setRenderTarget(raw); R.render(scene, cam); airM.uniforms.uW.value.copy(cam.matrixWorld); pass(airM, half); pass(joinM, joined); bloom.render(R, null, joined, 0, false); pass(outM, null);
+    mirrored = drawn % steps[q][4] !== 0; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = drawn % steps[q][3] === 0; R.setRenderTarget(raw); R.render(scene, cam); airM.uniforms.uW.value.copy(cam.matrixWorld); pass(airM, half); pass(joinM, joined); bloom.render(R, null, joined, 0, false); pass(outM, null);
     const put = []; crew.map((c, i) => [i, c.face.distanceTo(me.p)]).sort((a, b) => a[1] - b[1]).forEach(([i, d]) => { // nearer labels keep their place, others move up
       tmp.copy(crew[i].face).project(cam); const k = Math.max(.74, Math.min(1, 7 / d)), x = (tmp.x * .5 + .5) * W, w = 118 * k, h = 50 * k; let y = (.5 - tmp.y * .5) * H; const see = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.1;
       if (see) { for (const o of put) if (Math.abs(o[0] - x) < (o[2] + w) / 2 && Math.abs(o[1] - y) < Math.max(o[3], h)) y = o[1] - o[3] - 2; put.push([x, y, w, h]); } tag(i, see, x, y, k, d); }); drawn++;
   }
-  let clock = 0; const api = { visit, home: () => go(HOME()), stick, frames: () => drawn, go: (p, at) => go(look(V(...p), V(...at))) }; requestAnimationFrame(frame); return api;
+  let clock = 0; const api = { visit, home: () => go(HOME()), stick, frames: () => drawn, quality: n => { q = n; size(); }, go: (p, at) => go(look(V(...p), V(...at))) }; requestAnimationFrame(frame); return api;
 }
