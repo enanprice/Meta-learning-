@@ -1,95 +1,139 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The agent office</title>
-<meta name="claude:search" content="A cartoon office with eight AI agents at their desks. Click a desk to name the agent, read its speciality and past jobs, and put it on a job, then copy the order to paste into Claude. A playful team roster and agent picker in yellow, blue and pink.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<meta name="claude:search" content="A 3D office at night, high in One World Trade Center, with New York lit up outside. Walk around it and give jobs to eight AI agents at their desks, such as an audience scout, a rival watcher and a video director. Each one does the job with Claude, and the room shows who is free, thinking, writing or finished. A walkable AI team room and command centre.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--wall:light-dark(#ffc93c,#2a2550);--floor:light-dark(#2f54d6,#18163a);--ink:light-dark(#1c1a3a,#fff4dc);--card:light-dark(#fffaf0,#37316a);--on:light-dark(#fff,#fff4dc);--hot:#ff5c7a;--sky:light-dark(#8fdcff,#0f1238);--wood:light-dark(#c9743b,#7d4a35);--wood2:light-dark(#a85a2a,#5f3628);--line:light-dark(#1c1a3a30,#fff4dc40)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--ink:#f1efff;--soft:#b9b6d6;--panel:#17142b;--deep:#0e0c1e;--line:#3a3560;--go:#ff8f73;--free:#9fb0e8;--thinking:#b79bff;--writing:#5fdcf0;--done:#6fe0a0;--trouble:#ff7a6b}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--floor);color:var(--ink);font:400 17px/1.5 Fredoka,"Trebuchet MS",sans-serif;overflow-x:clip}
-.wall{background:var(--wall);padding:24px max(4vw,16px) 0}
-.in{max-width:1180px;margin:auto}
-header{display:flex;gap:24px;align-items:flex-start;justify-content:space-between}
-h1{font-weight:600;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 6px}
-p{margin:0}header p{max-width:34em}
-.win{flex:none;width:clamp(90px,20vw,210px)}
-.desks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 14px;padding:14px 0 34px}
-.desk{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:center;border-radius:18px;position:relative}
-.desk svg{display:block;width:100%;height:auto;overflow:visible}
-.plate{display:inline-block;max-width:100%;background:var(--card);border-radius:10px;padding:4px 12px;font-weight:600;font-size:18px;overflow-wrap:anywhere;margin-top:4px}
-.desk small{display:block;font-size:14px}
-.desk[aria-pressed=true] .plate{background:var(--hot);color:#1c1a3a}
-.desk .tick{position:absolute;top:2px;right:6px;background:#fff;color:#1c1a3a;font-size:13px;font-weight:600;border-radius:9px;padding:1px 9px}
-:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
-.floor{color:var(--on);padding:28px max(4vw,16px) 48px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:36px}
-h2{scroll-margin-top:20px;font-weight:600;font-size:28px;line-height:1.1;margin:0 0 12px}
-label{display:block;font-weight:500;margin:0 0 4px}
-input,textarea{width:100%;font:inherit;font-size:18px;color:#1c1a3a;background:#fff;border:0;border-radius:12px;padding:11px 14px;min-height:46px}
-textarea{resize:vertical;min-height:104px}
-ul{margin:4px 0 0;padding-left:20px}.floor p+label,.floor p+p,.gap{margin-top:14px}
-.btn{font:inherit;font-weight:600;min-height:46px;padding:8px 20px;border:0;border-radius:23px;background:var(--hot);color:#1c1a3a;cursor:pointer}
-.btn.alt{background:#fff}.btn:disabled{opacity:.55;cursor:default}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
-#order{white-space:pre-wrap;overflow-wrap:anywhere;background:#0003;border-radius:12px;padding:12px 14px;margin-top:14px}
-.note{font-size:15px}
-@media(max-width:760px){.desks{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:no-preference){.bob{animation:b 3s ease-in-out infinite;animation-delay:var(--d)}@keyframes b{50%{transform:translateY(3px)}}.desk:hover .bob{animation-duration:.6s}}
-</style></head><body>
-<div class="wall"><div class="in">
-<header><div><h1>The agent office</h1><p>Tap a desk to name someone and give them a job.</p></div>
-<svg class="win" viewBox="0 0 210 110" aria-hidden="true"><rect width="210" height="110" rx="10" fill="#fff"/><rect x="8" y="8" width="93" height="94" fill="var(--sky)"/><rect x="109" y="8" width="93" height="94" fill="var(--sky)"/><circle cx="165" cy="36" r="14" fill="#fff3b0"/><path d="M8 102V70h18V52h22v26h16V60h20v42zM109 102V78h20V62h24v22h22V66h27v36z" fill="var(--floor)"/></svg></header>
-<div class="desks" id="desks"></div>
-</div></div>
-<div class="floor"><div class="in two">
-<section aria-live="polite"><h2 id="who"></h2>
-<label for="nm">Name</label><input id="nm" maxlength="24" autocomplete="off" placeholder="Give them a name">
-<p class="note gap" id="saved"></p>
-<p id="does"></p><p class="gap"><b>Jobs they've done for you</b></p><ul id="done"></ul></section>
-<section><h2>Give them a job</h2><p id="team"></p>
-<div class="row"><button class="btn alt" id="tog"></button></div>
-<label class="gap" for="job">What do you need?</label><textarea id="job" placeholder="e.g. Tell me if the texting video is actually funny"></textarea>
-<p id="order"></p>
-<div class="row"><button class="btn" id="copy">Copy the order</button><span id="copied" role="status"></span></div>
-<p class="note gap">Paste it into Claude. This page can't start work by itself. Each agent uses up your plan, so start with one or two.</p></section>
-</div></div>
-<script>{
-const T=[
-["audience-scout","Audience scout","Knows what people relate to, share and laugh at. Ask when you're wondering “would anyone care about this?”",["Relatable content ideas","Audience psychology","Hooks, length, tone and sound","Formats beyond comedy"],"#f2b48c","#5b2b1f","#ff5c7a",0,'<circle cx="150" cy="104" r="11" fill="#bfefff" stroke="#1c1a3a" stroke-width="4"/><path d="M158 112l10 11" stroke="#1c1a3a" stroke-width="5" stroke-linecap="round"/>'],
-["rival-watcher","Rival watcher","Digs up what competitors and other startups did, flops included. Ask “what has actually worked?”",["Competitor research","Startup case studies","Views versus real users","Faceless launches"],"#8a5a3c","#17131f","#2fb5a5",1,'<path d="M140 108h11v16h-13zM155 108h11l2 16h-13z" fill="#1c1a3a"/><path d="M149 112h8" stroke="#1c1a3a" stroke-width="5"/>'],
-["launch-planner","Launch planner","Plans where, when and how things go out: platforms, account names, testers and posting.",["How the platforms work","Pre-launch plan","Account name","Getting testers"],"#ffd3b0","#d9822b","#7a5cff",2,'<path d="M153 88c10 9 10 24 4 34h-8c-6-10-6-25 4-34z" fill="#fff"/><circle cx="153" cy="104" r="4" fill="#ff5c7a"/><path d="M149 122l4 9 4-9z" fill="#ff9a3c"/>'],
-["video-director","Video director","Turns an idea into shots, sound and one full prompt you can paste.",["Visual styles that perform","AI video tools and prompting"],"#c98a62","#2b1a4a","#ff9a3c",3,'<path d="M136 106h34v19h-34z" fill="#1c1a3a"/><path d="M136 104l33-9 2 7-33 9z" fill="#fff"/><path d="M144 102l5 6M156 98l5 6" stroke="#1c1a3a" stroke-width="4"/>'],
-["report-writer","Report writer","Turns messy research into one clear answer. Bring them in last, once the others have finished.",["First marketing report","Views and users report","Faceless marketing report"],"#f6c6a0","#e8e2d5","#3a9bdc",4,'<path d="M138 122l28 3M137 117l28 2M139 111l27 1M138 106l27 0" stroke="#fff" stroke-width="5"/>'],
-["looks-critic","Looks critic","Judges graphics, realism, fonts and whether text is easy to read. Use before you show anyone.",["Graphics and realism","Readability","Second look at both"],"#6f4630","#c2314f","#ffe066",5,'<ellipse cx="153" cy="114" rx="17" ry="11" fill="#fff"/><circle cx="146" cy="112" r="3.500" fill="#ff5c7a"/><circle cx="154" cy="109" r="3.500" fill="#2f54d6"/><circle cx="161" cy="114" r="3.500" fill="#2fb5a5"/>'],
-["first-timer","First-timer","Uses the app like a total stranger and tells you where it's confusing, slow or fiddly.",["Smoothness and speed","Usability and dropdowns","Second look at usability and safety"],"#ffd9bd","#8b4a2f","#58c26a",6,'<rect x="143" y="90" width="21" height="35" rx="4" fill="#1c1a3a"/><rect x="146" y="94" width="15" height="25" fill="#8fdcff"/>'],
-["safety-inspector","Safety inspector","Tries to break the app and lose your ideas, so real people don't. Use after big changes.",["Robustness and data safety"],"#a86f4a","#1f3350","#ff7f50",7,'<path d="M153 90l15 5c0 15-5 25-15 31-10-6-15-16-15-31z" fill="#fff"/><path d="M146 107l5 6 10-11" fill="none" stroke="#2f54d6" stroke-width="4"/>']];
-const HAIR=["M72 58c-6-36 58-38 56 0-10-12-22-16-30-16s-18 6-26 16z","M70 60c-4-42 64-42 60 0l-6-16H78z","M68 78c-10-56 74-56 64 0-2-22-14-32-32-32S70 56 68 78z","M74 52c2-30 50-32 54-2l8-10c-4 14-10 14-16 12-14-8-32-6-46 0z","M71 62c-6-12 0-20 4-20-2 8 0 14-4 20zM129 62c6-12 0-20-4-20 2 8 0 14 4 20z","M70 56c-10-14 6-34 30-32s40 16 30 32c-8-10-18-14-30-14s-22 6-30 14z","M72 54c4-26 50-28 56 0-18-14-38-14-56 0zM118 30c8-14 22-6 14 8z","M66 50c4-32 64-32 68 0z"];
-const $=i=>document.getElementById(i),names={},read=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}},keep=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
-let cur=T[0][0],crew=new Set(),store=null;
-try{Object.assign(names,JSON.parse(read("office-names","{}")))}catch{}
-const of=id=>T.find(t=>t[0]===id),called=id=>names[id]||of(id)[1];
-const person=(t,i)=>`<svg viewBox="0 0 200 170" aria-hidden="true"><rect x="68" y="66" width="64" height="80" rx="16" fill="#1c1a3a"/><g class="bob" style="--d:-${i*.7}s"><path d="M58 134c0-34 18-44 42-44s42 10 42 44z" fill="${t[6]}"/><rect x="91" y="76" width="18" height="20" rx="8" fill="${t[4]}"/><circle cx="100" cy="58" r="28" fill="${t[4]}"/><path d="${HAIR[t[7]]}" fill="${t[5]}"/><circle cx="90" cy="60" r="3.500" fill="#1c1a3a"/><circle cx="110" cy="60" r="3.500" fill="#1c1a3a"/><path d="M92 71q8 7 16 0" fill="none" stroke="#1c1a3a" stroke-width="3" stroke-linecap="round"/>${i%3==1?'<g fill="none" stroke="#1c1a3a" stroke-width="2.500"><circle cx="90" cy="60" r="8"/><circle cx="110" cy="60" r="8"/><path d="M98 60h4"/></g>':''}</g><path d="M34 98h52l6 30H40z" fill="#e9ecf5"/><circle cx="63" cy="113" r="4" fill="#1c1a3a"/>${t[8]}<rect x="14" y="126" width="172" height="13" rx="4" fill="var(--wood)"/><path d="M22 139h156v28H22z" fill="var(--wood2)"/><path d="M128 139h40v28h-40z" fill="var(--wood)"/><rect x="142" y="149" width="12" height="4" rx="2" fill="#1c1a3a"/></svg>`;
-$("desks").innerHTML=T.map((t,i)=>`<button class="desk" id="d-${t[0]}">${person(t,i)}<span class="plate"></span><small>${t[1]}</small></button>`).join("");
-const order=()=>`Use ${[...crew].map(id=>names[id]?`${names[id]} (the ${id} agent)`:`the ${id} agent`).join(" and ")} for this: ${$("job").value.trim()}`;
-function draw(){
-  for(const t of T){const b=$("d-"+t[0]);b.setAttribute("aria-pressed",t[0]===cur);b.querySelector(".plate").textContent=names[t[0]]||"Name me";b.querySelector(".tick")?.remove();if(crew.has(t[0])){const s=document.createElement("span");s.className="tick";s.textContent="On the job";b.append(s)}}
-  const t=of(cur);$("who").textContent=names[cur]?`${names[cur]}, ${t[1].toLowerCase()}`:t[1];$("does").textContent=t[2];$("done").innerHTML=t[3].map(x=>`<li>${x}</li>`).join("");
-  $("tog").textContent=crew.has(cur)?`Take ${called(cur)} off`:`Put ${called(cur)} on this job`;
-  $("team").textContent=crew.size?"On this job: "+[...crew].map(called).join(", "):"Nobody's on this job yet.";
-  const ready=crew.size&&$("job").value.trim();$("order").hidden=!ready;$("order").textContent=ready?order():"";$("copy").disabled=!ready;
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.5 Figtree,"Segoe UI",sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 380px;overflow:hidden}
+#view{position:relative;overflow:hidden;background:linear-gradient(#0b0d20,#2b1f35)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}canvas:active{cursor:grabbing}
+#tags{z-index:0;position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{transform-origin:50% 100%;position:absolute;left:0;top:0;pointer-events:auto;border:0;border-radius:12px;background:#0e0c1ed9;color:var(--ink);font:600 14px/1.25 Figtree,sans-serif;padding:7px 12px;cursor:pointer;text-align:center;white-space:nowrap}
+.tag small{display:block;font-weight:500;font-size:13px;color:var(--c)}.tag[aria-pressed=true]{outline:2px solid var(--c)}
+#wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px}
+#top{z-index:1;position:absolute;left:16px;top:14px;display:flex;gap:8px}
+#stick{z-index:1;position:absolute;left:20px;bottom:20px;width:112px;height:112px;border-radius:50%;background:#0e0c1e8c;border:2px solid #ffffff40;touch-action:none;display:none}#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#f1efffb0}
+#help{position:absolute;left:16px;bottom:14px;font-size:14px;background:#0e0c1eb8;border-radius:10px;padding:6px 12px;max-width:calc(100% - 32px)}
+aside{background:var(--panel);overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+h1,h2{font-weight:700;font-size:26px;line-height:1.1;margin:0}p{margin:0}.soft{color:var(--soft);font-size:15px}
+button,.file{font:inherit;color:inherit}
+.btn{min-height:44px;border:0;border-radius:12px;background:var(--line);padding:9px 16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center}.btn.go{background:var(--go);color:#26110c}.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#list{display:grid}
+#list button{display:flex;justify-content:space-between;gap:12px;align-items:baseline;min-height:48px;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 2px;font-weight:600;cursor:pointer}#list span{color:var(--c);font-size:15px;font-weight:500;flex:none}
+textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:11px 13px}textarea{min-height:96px;resize:vertical}select{min-height:44px;width:auto;max-width:100%}
+label{font-weight:600}.idea{border:1px solid var(--line);background:none;border-radius:12px;padding:9px 13px;text-align:left;font-size:15px;cursor:pointer;min-height:44px;width:100%}
+.job{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}.job b{display:block}.ans{white-space:pre-wrap;overflow-wrap:anywhere}.job ul{margin:0;padding-left:18px;font-size:15px}a{color:var(--writing);overflow-wrap:anywhere}
+summary{cursor:pointer;min-height:44px;padding-top:10px;font-weight:600}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}input[type=file]:focus-visible+.btn{outline:3px solid #fff}
+[hidden]{display:none!important}
+@media(max-width:820px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}aside{max-height:56vh;padding:14px 16px 18px;border-radius:18px 18px 0 0;gap:12px}body:not(.open) aside>*:not(#bar){display:none}body:not(.open) aside{padding-block:10px}.tag{font-size:13px;padding:5px 9px}#help{display:none}}
+@media(min-width:821px){#fold{display:none}}
+@media(pointer:coarse){#stick{display:block}body.open #stick{display:none}#help{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
+</head><body>
+<main id="view"><canvas id="room" tabindex="0" aria-label="The office in 3D. Drag to look around, and use the W, A, S and D keys to walk. Everyone here is also listed in the team panel."></canvas><div id="tags"></div>
+<div id="wait" role="status"><h2>Turning the lights on</h2><p class="soft">Building the office and the city. This takes a few seconds.</p></div>
+<div id="top"><button class="btn" id="home">Whole office</button></div>
+<div id="stick" aria-hidden="true"><i></i></div><p id="help">Drag to look. W A S D to walk. Click someone to give them a job.</p></main>
+<aside aria-label="Team">
+<div id="bar" class="row" style="justify-content:space-between;flex-wrap:nowrap"><h1 id="title">The team</h1><button class="btn" id="fold" aria-expanded="false">Open</button><button class="btn" id="back" hidden>Everyone</button></div>
+<div id="team"><p class="soft" id="sum" role="status"></p><div id="list"></div><p class="soft" style="margin-top:14px">They work while this page is open, and each job uses some of your Claude plan. They can think, write, search and look at pictures. They can't open your app or change your files. For that, copy the job and paste it in your chat with Claude.</p></div>
+<div id="desk" hidden style="display:grid;gap:14px"><p class="soft" id="blurb"></p>
+<p id="passed" class="soft" hidden></p>
+<div><label for="task">What do you need?</label><textarea id="task"></textarea></div><div id="ideas" style="display:grid;gap:8px"></div>
+<div class="row"><button class="btn go" id="send">Give them the job</button><span id="pics" hidden><input type="file" id="file" accept="image/*" multiple><label for="file" class="btn">Add pictures</label></span><button class="btn" id="copyjob">Copy for chat</button></div>
+<p class="soft" id="note" role="status"></p><div id="jobs" style="display:grid;gap:14px"></div></div>
+</aside>
+<script type="module">
+import { TEAM, prompt } from "./agents.js";
+const $ = i => document.getElementById(i), el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
+const jobs = new Map(), running = new Map(), open = TEAM.map(() => ""); // running: job id -> AbortController; open: unsent text per agent
+let cur = -1, handed = null, files = [], scene = null, sample = null, store = null, can = {}, looked = false;
+const of = i => [...jobs.values()].filter(j => j.agent === TEAM[i].id).sort((a, b) => b.at - a.at);
+const now = TEAM.map(() => ({ mode: "free", label: "Free", text: "", on: false }));
+function status(i) { // the only place a state is decided: it always comes from a real job
+  const j = of(i)[0], s = now[i]; s.on = i === cur; s.text = "";
+  if (j && running.has(j.id)) { s.mode = j.answer ? "writing" : "thinking"; s.label = j.answer ? "Writing" : j.web ? "Researching" : "Thinking"; s.text = j.answer || "On it: " + j.task; }
+  else if (j && j.state === "done" && !j.seen) { s.mode = "done"; s.label = "Finished"; s.text = j.answer; }
+  else if (j && j.state === "failed" && !j.seen) { s.mode = "trouble"; s.label = "Needs you"; s.text = j.error; }
+  else { s.mode = "free"; s.label = "Free"; s.text = j?.state === "done" ? "Last job: " + j.task : ""; }
+  return s;
 }
-const pick=id=>{cur=id;$("nm").value=names[id]||"";$("saved").textContent="";draw()};
-for(const t of T)$("d-"+t[0]).onclick=()=>{pick(t[0]);if(innerWidth<=760)$("who").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})};
-$("nm").oninput=()=>{names[cur]=$("nm").value.trim();keep("office-names",JSON.stringify(names));draw()};
-$("nm").onkeydown=e=>{if(e.key==="Enter")e.target.blur()};
-$("nm").onchange=async()=>{const id=cur,n=names[id]||"";keep("office-names",JSON.stringify(names));
-  if(!store){$("saved").textContent="Kept in this browser only.";return}
-  try{await store.doc("names/"+id).set({name:n});$("saved").textContent="Saved."}catch{$("saved").textContent="Couldn't save that. Try again."}};
-$("tog").onclick=()=>{crew.has(cur)?crew.delete(cur):crew.add(cur);keep("office-crew",[...crew].join());draw()};
-$("job").oninput=()=>{keep("office-job",$("job").value);$("copied").textContent="";draw()};
-$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(order());$("copied").textContent="Copied. Paste it into Claude."}catch{const r=document.createRange();r.selectNodeContents($("order"));getSelection().removeAllRanges();getSelection().addRange(r);$("copied").textContent="Select the text above and copy it."}};
-$("job").value=read("office-job","");read("office-crew","").split(",").filter(of).forEach(x=>crew.add(x));pick(cur);
-(async()=>{const db=await window.claude?.use?.("db");if(!db)return;store=db;
-  db.collection("names").onSnapshot(s=>{for(const d of s.docs)if(of(d.id))names[d.id]=String(d.data().name||"").slice(0,24);if(document.activeElement!==$("nm"))$("nm").value=names[cur]||"";draw()},()=>{})})();
-}</script></body></html>
+const tags = TEAM.map((t, i) => { const b = el("button", "tag"); b.append(t.role, el("small")); b.onclick = () => pick(i); b.hidden = true; $("tags").append(b); return b; });
+const rows = TEAM.map((t, i) => { const b = el("button"); b.append(t.role, el("span")); b.onclick = () => pick(i); $("list").append(b); return b; });
+function draw() {
+  TEAM.forEach((t, i) => { const s = status(i); for (const b of [tags[i], rows[i]]) { b.style.setProperty("--c", `var(--${s.mode})`); const l = b.lastElementChild; if (l.textContent !== s.label) l.textContent = s.label; } tags[i].setAttribute("aria-pressed", i === cur); });
+  const n = running.size, d = now.filter(s => s.mode === "done").length, sum = (n ? `${n} working` : "Nobody's working") + (d ? `, ${d} finished` : ""); if ($("sum").textContent !== sum) $("sum").textContent = sum;
+  $("title").textContent = cur < 0 ? (document.body.classList.contains("open") || innerWidth > 820 ? "The team" : sum) : TEAM[cur].role;
+  $("team").hidden = cur >= 0; $("desk").hidden = $("back").hidden = cur < 0; if (cur >= 0) $("desk").style.display = "grid";
+  const working = cur >= 0 && of(cur).some(j => running.has(j.id)); $("send").disabled = working || !sample || !$("task").value.trim(); $("send").textContent = working ? "Working on it" : "Give them the job"; $("copyjob").disabled = cur < 0 || !$("task").value.trim();
+}
+function jobCard(j) {
+  const c = el("div", "job"), live = running.has(j.id); c.append(el("b", "", j.task)); const a = el("div", "ans", j.answer || (live ? "Working on it…" : "")); c.append(a); j.view = a;
+  if (j.error && !live) c.append(el("p", "soft", j.error));
+  const src = (j.sources || []).filter(s => /^https?:\/\//.test(s.url)); if (src.length) { const u = el("ul"); for (const s of src) { const l = el("li"), k = el("a", "", s.title || s.url); k.href = s.url; k.rel = "noopener"; l.append(k); u.append(l); } c.append(el("b", "", "Where it came from"), u); }
+  const r = el("div", "row"), btn = (x, f) => { const b = el("button", "btn", x); b.onclick = () => f(b); r.append(b); return b; };
+  if (live) btn("Stop", () => running.get(j.id)?.abort());
+  else {
+    if (j.answer) { btn("Copy", async b => { try { await navigator.clipboard.writeText(j.answer); b.textContent = "Copied"; } catch { b.textContent = "Select the text to copy"; } });
+      const s = el("select"); s.setAttribute("aria-label", "Pass this answer to"); s.append(new Option("Pass this to…", "")); TEAM.forEach((t, i) => i !== cur && s.append(new Option(t.role, i))); s.onchange = () => { const to = +s.value; pick(to); handed = { role: TEAM.find(t => t.id === j.agent).role, answer: j.answer }; $("passed").hidden = false; $("passed").textContent = `The ${handed.role.toLowerCase()}'s answer goes with this job.`; $("task").focus(); }; r.append(s); }
+    if (j.state !== "done") btn("Try again", () => { $("task").value = open[cur] = j.task; draw(); $("task").focus(); });
+    btn("Delete", async b => { if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Delete for good?"; return; } try { await store?.doc("jobs/" + j.id).delete(); jobs.delete(j.id); list(); draw(); } catch { b.textContent = "Couldn't delete it"; } });
+  }
+  c.append(r); return c;
+}
+function list() {
+  if (cur < 0) return; const all = of(cur), box = $("jobs"), was = box.querySelector("details")?.open; box.replaceChildren(...all.slice(0, 1).map(jobCard));
+  if (all.length > 1) { const d = el("details"); d.open = !!was; d.append(el("summary", "", `Earlier jobs (${all.length - 1})`), ...all.slice(1).map(jobCard)); box.append(d); }
+}
+const save = async j => { if (!store) return; const { view, ...d } = j; try { await store.doc("jobs/" + j.id).set(d); } catch { $("note").textContent = "I couldn't save that job. Copy the answer before you close the page."; } };
+const seen = () => { const j = cur >= 0 && of(cur)[0]; if (j && !j.seen && !running.has(j.id)) { j.seen = true; save(j); } };
+function pick(i, still) {
+  if (i === cur) { if (!still) scene?.visit(i); return; }
+  cur = i; handed = null; files = []; $("file").value = ""; $("passed").hidden = true; $("note").textContent = sample || !ready ? "" : NOPE; const t = TEAM[i]; $("blurb").textContent = t.blurb; $("task").value = open[i]; $("pics").hidden = !can.images;
+  $("ideas").replaceChildren(...t.jobs.map(x => { const b = el("button", "idea", x.trim()); b.onclick = () => { $("task").value = open[cur] = x; $("task").focus(); draw(); }; return b; }));
+  document.body.classList.add("open"); $("fold").textContent = "Close"; $("fold").setAttribute("aria-expanded", true); list(); seen(); draw(); document.querySelector("aside").scrollTop = 0; if (!still) requestAnimationFrame(() => scene?.visit(i)); snap();
+}
+const everyone = () => { cur = -1; draw(); scene?.home(); };
+$("back").onclick = everyone; $("home").onclick = () => scene?.home();
+$("fold").onclick = () => { const o = document.body.classList.toggle("open"); $("fold").textContent = o ? "Close" : "Open"; $("fold").setAttribute("aria-expanded", o); if (!o) cur = -1; draw(); };
+$("task").oninput = () => { open[cur] = $("task").value; draw(); snap(); };
+$("file").onchange = () => { files = [...$("file").files].slice(0, 4); $("note").textContent = files.length ? `${files.length} picture${files.length > 1 ? "s" : ""} added.` : ""; };
+$("copyjob").onclick = async () => { const x = `Use the ${TEAM[cur].id} agent for this: ${$("task").value.trim()}` + (handed ? `\n\nThe ${handed.role.toLowerCase()} said:\n${handed.answer}` : ""); try { await navigator.clipboard.writeText(x); $("note").textContent = "Copied. Paste it in your chat with Claude."; } catch { $("note").textContent = x; } };
+const NOPE = "The agents can't work in this view. Open the page on claude.ai while signed in, or use Copy for chat.";
+const WHY = { rate_limited: "Too many jobs at once, or your plan's limit is used up. Wait a bit, then try again.", not_granted: "You haven't allowed this page to use Claude, so they can't start. Try again and choose Allow." };
+$("send").onclick = async () => {
+  const i = cur, t = TEAM[i], task = $("task").value.trim(); if (!task || !sample || of(i).some(j => running.has(j.id))) return;
+  const past = of(i).filter(j => j.state === "done").slice(0, 2).reverse(), pics = files, give = handed, web = !!(t.web && can.webSearch && !pics.length), stop = new AbortController();
+  const j = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), agent: t.id, task: task + (pics.length ? ` (with ${pics.length} picture${pics.length > 1 ? "s" : ""})` : ""), answer: "", state: "working", web, at: Date.now(), seen: false };
+  jobs.set(j.id, j); running.set(j.id, stop); open[i] = $("task").value = ""; handed = null; files = []; $("file").value = ""; $("passed").hidden = true; $("note").textContent = ""; list(); draw(); const first = save(j);
+  try {
+    const r = await sample(prompt(t, task, past, give), { signal: stop.signal, onText: ({ text }) => { j.answer = text; if (j.view?.isConnected) j.view.textContent = text; draw(); }, ...(web && { webSearch: true }), ...(pics.length && { images: pics }) });
+    j.answer = r.text; j.sources = (r.sources || []).slice(0, 12).map(s => ({ url: String(s.url), title: String(s.title || "") })); j.state = "done"; if (r.truncated) j.error = "The answer was cut short. Ask them to carry on.";
+  } catch (e) { j.state = stop.signal.aborted ? "stopped" : "failed"; j.answer = e?.text || j.answer; j.error = stop.signal.aborted ? "You stopped this one." : WHY[e?.code] || "Something went wrong and they couldn't finish. Try again."; if (stop.signal.aborted) j.seen = true; }
+  running.delete(j.id); if (cur === i) { j.seen = true; list(); } draw(); await first; save(j);
+};
+/* what you were typing survives a page update */
+const snap = () => window.claude?.hot?.snapshot?.(() => ({ cur, open })), boot = d => { if (Array.isArray(d?.open)) d.open.forEach((x, i) => { if (i in open && !open[i]) open[i] = String(x || ""); }); if (d?.cur >= 0 && cur < 0) pick(d.cur, true); };
+let ready = false; draw(); window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
+(async () => { sample = await window.claude?.use?.("sample") || null; ready = true; if (sample) { try { can = await sample.limits() || {}; } catch {} } else $("note").textContent = NOPE; $("pics").hidden = !can.images; draw(); })();
+(async () => { store = await window.claude?.use?.("db") || null; if (!store) return; store.collection("jobs").onSnapshot(s => {
+  const ids = new Set(); for (const d of s.docs) { ids.add(d.id); if (running.has(d.id)) continue; const j = { ...d.data(), id: d.id }; if (!TEAM.some(t => t.id === j.agent)) continue; if (j.state === "working") { if (Date.now() - j.at < 6e5 && looked) continue; j.state = "failed"; j.error = "The page closed before they finished. Try again."; } const old = jobs.get(d.id); if (old && old.state === j.state && old.seen === j.seen) continue; jobs.set(d.id, j); }
+  if (!s.metadata?.fromCache) for (const id of jobs.keys()) if (!ids.has(id) && !running.has(id) && looked && jobs.get(id).kept) jobs.delete(id); for (const id of ids) if (jobs.has(id)) jobs.get(id).kept = true;
+  looked = true; list(); draw(); }, () => { $("note").textContent = "Past jobs couldn't load. Reload the page to try again."; }); })();
+/* the room */
+try {
+  const { start } = await import("./scene.js"); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
+  scene = start({ canvas: $("room"), holder: $("view"), team: TEAM, state: status, onPick: pick, calm: matchMedia("(prefers-reduced-motion:reduce)").matches,
+    tag: (i, on, x, y, k, d) => { const b = tags[i]; if (b.hidden === on) b.hidden = !on; if (on) { b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%) scale(${k.toFixed(3)})`; b.style.zIndex = 99 - (d * 4 | 0); } } });
+  window.office = scene; const w = () => scene.frames() > 1 ? $("wait").remove() : requestAnimationFrame(w); w(); if (cur >= 0) scene.visit(cur);
+  const st = $("stick"), nub = st.firstElementChild, mv = e => { const b = st.getBoundingClientRect(); let x = (e.clientX - b.x) / b.width * 2 - 1, y = (e.clientY - b.y) / b.height * 2 - 1; const l = Math.max(1, Math.hypot(x, y)); scene.stick.x = x / l; scene.stick.y = y / l; nub.style.transform = `translate(${x / l * 34}px,${y / l * 34}px)`; }, up = () => { scene.stick.x = scene.stick.y = 0; nub.style.transform = ""; };
+  st.onpointerdown = e => { st.setPointerCapture(e.pointerId); mv(e); }; st.onpointermove = e => st.hasPointerCapture(e.pointerId) && mv(e); st.onpointerup = st.onpointercancel = up;
+} catch (e) { console.error(e); $("wait").replaceChildren(el("h2", "", "The 3D room won't open here"), el("p", "soft", "Your browser couldn't draw it. The team still works from the panel.")); $("tags").remove(); $("stick").remove(); $("help").remove(); $("top").remove(); }
+</script></body></html>
