@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>52nd Street, 1957</title>
-<meta name="claude:search" content="An ambient moving picture: 52nd Street, Manhattan, about 1957, at one in the morning, seen from a second-floor window. Jazz clubs, neon, wet asphalt, a taxi, people outside the doors. Click for sound: real live jazz recordings, heard from across the street.">
+<meta name="claude:search" content="An ambient moving picture: 52nd Street, Manhattan, about 1957, at dusk just after rain, seen from a second-floor window. Jazz clubs, neon, wet asphalt, a taxi, people outside the doors. Click for sound: real live jazz recordings, heard from across the street.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
   html,body{margin:0;height:100%;background:#060404;overflow:hidden}
@@ -21,7 +21,7 @@
 </style>
 </head>
 <body class="on">
-<video id="v" src="street.mp4" poster="poster.jpg" muted loop playsinline autoplay preload="auto" aria-label="52nd Street at night, about 1957, seen from a window"></video>
+<video id="v" src="street.mp4" poster="poster.jpg" muted loop playsinline autoplay preload="auto" aria-label="52nd Street at dusk after rain, about 1957, seen from a window"></video>
 <canvas id="c" aria-hidden="true"></canvas>
 <div id="bar">
   <button id="snd">Open the window</button>
@@ -31,7 +31,7 @@
     <p><b>Music.</b> Blue Monk, C minor Blues, Straight No Chaser: from <i>Jazz Night</i>, recorded live at Jazz at Mladost Club. Sandu: Hugo “Droopy” Contini, <i>Surpriscording</i>. Both <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</a>, via the Internet Archive, filtered here to sound like they come from across the street. Non-commercial use only.</p>
     <p><b>Movement.</b> 100STYLE motion capture (Mason, Starke, Komura), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adapted.</p>
     <p><b>Models</b>, all CC BY 4.0 via Sketchfab, modified: 1957 Buick Roadmaster and 1953 Skylark (everhard), 1955 Buick Special (robinmikart), Cadillac 75 and Chrysler Saratoga (roh3d), Pontiac 1953 (Siromaha_Dmitry), Old Taxicab (DanielZhabotinsky), 1950 Packard (fortcomic121), Ford Country Sedan (Dodocaedro), Studebaker (Allie2k), Fire Escape (KnightFallows), Old mailbox (few_blend), American fire hydrant (Fayruso).</p>
-    <p><b>Also.</b> People from MakeHuman, surfaces and props from Poly Haven, both CC0. Rendered in Blender Cycles.</p>
+    <p><b>Also.</b> People from MakeHuman, surfaces, cloth, sky and props from Poly Haven, both CC0. Rendered in Blender Cycles.</p>
   </div></details>
   <span id="now" role="status"></span>
 </div>
@@ -40,12 +40,11 @@ const $=i=>document.getElementById(i), v=$('v'), c=$('c'), still=matchMedia('(pr
 const play=()=>v.play().catch(()=>{});
 if(still){v.autoplay=false;v.pause()} else play();
 
-/* ---- air: everything that should never repeat (cigarette smoke, drizzle, grain) is computed live over the film ---- */
+/* ---- air: everything that should never repeat (cigarette smoke, grain) is computed live over the film ---- */
 const gl=c.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power'});
 const FS=`precision highp float;uniform sampler2D t;uniform vec2 R,S,O;uniform float T,F;varying vec2 p;
 float h(vec2 q){vec3 a=fract(vec3(q.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-vec3 near(vec2 u,float r){vec3 s=vec3(0);for(int i=0;i<6;i++){float a=float(i)*1.047+.4;s+=texture2D(t,u+vec2(cos(a),sin(a)*1.6)*r).rgb;}return s/6.;}
 float ribbon(vec2 q,float k){ /* cigarette smoke: a smooth thread that goes turbulent as it climbs and cools */
   float y=q.y,a=smoothstep(.05,.34,y);float w=(n(vec2(y*7.-T*.42,k))-.5)*.10*a+(n(vec2(y*19.-T*.9,k+4.))-.5)*.035*a*a+(n(vec2(T*.13,k))-.5)*.10*y;
   float d=(q.x-w-y*.05)/(.0018+.020*a*y*2.+.008*a);return exp(-d*d)*(.55+.45*n(vec2(y*13.-T*.7,q.x*40.)))/(1.+3.2*a);}
@@ -54,13 +53,10 @@ void main(){
   vec2 u=p*S+O+weave;vec3 x=texture2D(t,u).rgb;float as=1.7778;
   vec2 e=(vec2(.9325,.737)-u)*vec2(-as,1.);
   if(e.y>0.&&e.y<.75&&abs(e.x)<.3){float s=(ribbon(e,1.)+.7*ribbon(e+vec2(.003,0.),8.))*(1.-smoothstep(.42,.75,e.y));x+=vec3(.62,.47,.36)*s*.68*(1.-x);}
-  /* drizzle: only shows where a light catches it */
-  vec3 L=near(u,.035);float lit=smoothstep(.16,.62,max(L.r,L.g));
-  if(lit>0.){float r=0.;for(int i=0;i<2;i++){float k=float(i),z=120.+k*90.;vec2 g=vec2(u.x*z*as+u.y*9.,u.y*(5.+k*4.)-0.);g.y-=T*(6.5-k*1.5);float id=h(floor(vec2(g.x,0.))+k*17.);g.y+=id*31.;vec2 l=fract(g);r+=step(.93,h(floor(g)+k))*smoothstep(.5,.0,abs(l.x-.5))*smoothstep(0.,.3,l.y)*smoothstep(.55,.3,l.y);}x+=L*r*lit*.20*(1.-x);}
   /* film grain: strongest in the mid shadows, clumped, a new plate 24 times a second */
   vec2 G=gl_FragCoord.xy*F;float ft=floor(T*24.);vec2 o=vec2(h(vec2(ft,1.)),h(vec2(ft,2.)))*311.;
   float l=dot(x,vec3(.3,.59,.11));float g=(n(G*.75+o)-.5)*.65+(h(floor(G)+o)-.5)*.35;vec3 cg=vec3(n(G*.6+o+40.),n(G*.6+o+80.),n(G*.6+o+120.))-.5;
-  x+=(g*.085+cg*.03)*(.35+1.5*sqrt(max(l,0.))*(1.-l));
+  x+=(g*.045+cg*.015)*(.35+1.5*sqrt(max(l,0.))*(1.-l));
   gl_FragColor=vec4(x,1);}`;
 let draw=null;
 if(gl){
